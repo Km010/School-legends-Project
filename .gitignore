@@ -1,0 +1,16 @@
+# preview server for one computer only (marked "do not upload")
+serve.py
+
+# local safety copies
+game-backup-*/
+
+# local settings and secrets
+.claude/settings.local.json
+.env
+*.key
+
+# junk
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
