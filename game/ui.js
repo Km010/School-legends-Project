@@ -3,12 +3,12 @@
 const UI = {};
 UI.FONT = LANG.th ? LANG.FONT : '"Press Start 2P", "Chakra Petch", monospace';
 UI.GOLD = "#ffd866";
-UI.DIM = "#8f95b2";
+UI.DIM = "#b9bfda";
 
-// Thai letters are narrower than the pixel font but need to be a bit taller to read.
+// The Thai pixel font (Unifont) is drawn on a 16px grid: 16px and 32px are razor sharp, anything between is soft.
 UI.size = function (s) {
   if (!LANG.th) return s;
-  return s <= 12 ? s + 4 : Math.round(s * 1.3);
+  return s <= 14 ? 16 : (s <= 22 ? 24 : 32);
 };
 
 // Pixel-font text. extra.raw = true shows the words as they are (never translated).

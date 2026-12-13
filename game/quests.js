@@ -50,7 +50,9 @@ const QUESTS = {
   // the goal the arrow follows
   tracked: function (reg) {
     var g = QUESTS.goals(reg);
-    return QUESTS.state(reg).track === "side" ? (g.side || g.main) : (g.main || g.side);
+    var q = QUESTS.state(reg);
+    // the arrow follows the side quest only when the player chose that in the pause menu (pick); BIG BOSS's menu never flips it
+    return q.track === "side" && q.pick ? (g.side || g.main) : (g.main || g.side);
   },
 
   // where a goal is: campus building, floor, and the thing there
@@ -136,14 +138,13 @@ const QUESTS = {
     function pick(i) {
       close();
       if (i === 0) {
-        QUESTS.set(reg, { track: "main" });
+        QUESTS.set(reg, { track: "main", pick: false });
         var now = QUESTS.main(reg).find(function (m) { return !m.done; });
         var lines = now && D.sugus.main[now.id] ? D.sugus.main[now.id] : [D.sugus.idle];
         SAVE.autosave(reg);
         VOICE.say("sugus", "job");
         scene.openDialog(lines);
       } else if (i === 1) {
-        QUESTS.set(reg, { track: "side" });
         QUESTS.sideTalk(scene);
       } else {
         SND.sfx("back");
@@ -159,7 +160,7 @@ const QUESTS = {
     put(UI.panel(scene, 170, 128, 76, 56, { fill: 0x2a2a52 }));
     put(scene.add.image(208, 156, "sugus_face").setScale(4));
     put(UI.text(scene, 268, 134, "BIG BOSS SUGUS", 13, UI.GOLD));
-    put(UI.text(scene, 268, 164, "WHAT DO YOU NEED?", 9, "#c3cad4"));
+    put(UI.text(scene, 268, 164, "WHAT DO YOU NEED?", 9, "#dfe4f2"));
     menu = new UI.Menu(scene, 200, 220, [
       { label: "MAIN QUEST" },
       { label: "SIDE QUEST" + (side && QUESTS.ready(reg) ? "  !" : "") },
@@ -370,8 +371,8 @@ const QUESTS = {
     ui.main.setVisible(free && !!m);
     ui.side.setVisible(free && !!s);
     // setColor redraws the letters, so only when the colour really changes
-    var mc = g.main && cur && cur.id === g.main.id ? UI.GOLD : "#c3cad4";
-    var sc = g.side && cur && cur.id === g.side.id ? UI.GOLD : "#c3cad4";
+    var mc = g.main && cur && cur.id === g.main.id ? UI.GOLD : "#dfe4f2";
+    var sc = g.side && cur && cur.id === g.side.id ? UI.GOLD : "#dfe4f2";
     if (ui.mc !== mc) { ui.mc = mc; ui.main.setColor(mc); }
     if (ui.sc !== sc) { ui.sc = sc; ui.side.setColor(sc); }
 

@@ -236,7 +236,7 @@ class CorridorScene extends MapScene {
     rug.fillStyle(0x1a1a24, 0.35); rug.fillRect(x - 42, y - 8, 84, 14);
     this.add.image(x, y, "sugus_chair").setOrigin(0.5, 1).setScale(3).setDepth(y);
     UI.text(this, x, y - 68, "BIG BOSS SUGUS", 8, UI.GOLD, { stroke: "#1a1a24", strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(4000);
-    this.solids.push({ x: x - 32, y: y - 16, w: 64, h: 16 });
+    this.solids.push({ x: x - 33, y: y - 50, w: 66, h: 50 });      // the whole chair, not just its feet
     this.interactables.push({ x: x, y: y + 14, tag: "sugus", name: "TALK TO BIG BOSS SUGUS", top: y - 82, act: function () { QUESTS.talk(self); } });
   }
 
