@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>School Legends - Voice Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #0b1020; color: #fff; font-family: system-ui, "Segoe UI", sans-serif; line-height: 1.45; }
+    main { max-width: 720px; margin: 0 auto; padding: 16px 14px 40px; }
+    h1 { font-family: "Press Start 2P", monospace; font-size: 17px; color: #ffd866; line-height: 1.6; }
+    a { color: #9ec5ff; }
+    .note { background: #2a1f33; border: 2px solid #ff9b9b; border-radius: 6px; padding: 10px 12px; font-size: 14px; }
+    .how { font-size: 14px; color: #c9cde4; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+    button, label.btn {
+      font: inherit; font-size: 13px; background: #26264a; color: #fff; border: 2px solid #4a4a7a;
+      border-radius: 6px; padding: 7px 11px; cursor: pointer;
+    }
+    button:disabled { opacity: 0.35; cursor: default; }
+    .tabs button.on { background: #ffd866; color: #1a1a24; border-color: #ffd866; }
+    .row { background: #14142b; border: 2px solid #3b3b6b; border-radius: 6px; padding: 9px 12px; margin-bottom: 8px; }
+    .row.has { border-color: #4cd964; }
+    .title { font-weight: 700; }
+    .say { color: #8f95b2; font-size: 13px; }
+    .state { font-size: 12px; color: #7be08a; float: right; }
+    .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .rec.on { background: #c0392b; border-color: #ff6b6b; }
+    #pack { width: 100%; padding: 13px; background: #2f7a4d; border-color: #7be08a; font-weight: 700; }
+    #msg { min-height: 22px; color: #ffd866; font-size: 14px; }
+    .cut { background: #1d2440; border: 2px solid #ffd866; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; font-size: 14px; }
+    .part { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 7px 0; border-top: 1px solid #3b3b6b; }
+    .part select { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 13px; background: #0b1020; color: #fff; border: 2px solid #4a4a7a; border-radius: 6px; padding: 6px; }
+    .when { color: #8f95b2; font-size: 12px; width: 92px; }
+    .go { background: #2f7a4d; border-color: #7be08a; font-weight: 700; }
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">&lt; Back to the game / กลับไปที่เกม</a></p>
+  <h1>VOICE STUDIO</h1>
+  <p class="note">
+    Only record friends who said yes. Once the game is online, <b>anyone with the link can hear these voices</b>.<br>
+    อัดเสียงเฉพาะเพื่อนที่อนุญาตเท่านั้น เมื่อเอาเกมขึ้นเว็บแล้ว ใครมีลิงก์ก็ได้ยินเสียงเหล่านี้
+  </p>
+  <p class="how">
+    <b>1.</b> Pick a character, then press RECORD (or UPLOAD a voice message). The game on this device uses it right away.<br>
+    <b>2.</b> To put the voices on your website: press DOWNLOAD VOICE PACK, extract the zip <b>into the game folder</b>
+    (say yes to replacing files), then upload the game folder to Netlify again.<br>
+    <b>Voices in a video?</b> Press UPLOAD on the first line and choose the video. If it holds several lines,
+    it is cut at the pauses so you can check each part. / มีเสียงเป็นวิดีโอ? กด UPLOAD ที่ประโยคแรกแล้วเลือกวิดีโอได้เลย
+  </p>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="msg"></div>
+  <div id="cut"></div>
+  <div id="rows"></div>
+  <p><button id="pack">DOWNLOAD VOICE PACK</button></p>
+</main>
+
+<script src="data.js?v=2"></script>
+<script src="voices/voices.js?v=2"></script>
+<script src="voice.js?v=2"></script>
+<script>
+(function () {
+  var H = D.heroes;
+  var CAST = Object.keys(H).map(function (id) {
+    var slots = [["hello", "When you talk to them", H[id].catchphrase.replace(/\s*\(.*\)$/, "")],
+                 ["join", "Joins the gang / picked as main", "Let's go!"],
+                 ["hurt", "Gets hit", "Ouch!"], ["down", "Knocked out", "Nooo..."], ["win", "Wins the fight", "Yeah!"]];
+    H[id].skills.forEach(function (s) { slots.push([s.id, "Skill: " + s.name, s.name + "!"]); });
+    return { id: id, name: H[id].name, slots: slots };
+  });
+  CAST.push({ id: "nette", name: "Teacher Nette", slots: [
+    ["hello", "The fight starts", "Good morning, class!"], ["physics", "Physics attack", "Physics!"], ["chem", "Chemistry attack", "Chemistry!"],
+    ["bio", "Biology (the frog)", "Biology!"], ["quiz", "Pop quiz", "Pop quiz!"], ["homework", "Extra homework", "Homework!"],
+    ["remark", "Smart remark", "Nice grade."], ["exam", "Hands out the exam", "Exam time!"], ["talk", "Starts a long lecture", "Let me explain..."],
+    ["hurt", "Gets hit", "Hey!"], ["down", "Loses the fight", "...Homework is still due."]] });
+  CAST.push({ id: "chaem", name: "Cha-em", slots: [
+    ["hello", "Called into the fight", "Yes, teacher!"], ["answer", "Knows the answer", "I know!"], ["homework", "Reminds about homework", "Teacher, you forgot!"],
+    ["talk", "Two-hour talk", "Let me start with page one..."], ["actually", "Corrects someone", "Actually..."],
+    ["hurt", "Gets hit", "Hey!"], ["down", "Leaves the fight", "I'm telling the principal!"]] });
+  CAST.push({ id: "supinij", name: "Teacher Supinij", slots: [
+    ["hello", "The fight starts", "Sit down, class."], ["quiz", "Date quiz", "What year?"], ["book", "Throws the thick book", "Volume three!"],
+    ["timeline", "Unrolls the timeline", "Timeline!"], ["essay", "Essay for everyone", "Essay!"], ["reading", "Reads the textbook aloud", "Chapter one..."],
+    ["midterm", "Hands out the midterm", "Midterm!"], ["talk", "Starts a long story", "Let me tell you a story..."],
+    ["hurt", "Gets hit", "Hey!"], ["down", "Loses the fight", "...Well."]] });
+  CAST.push({ id: "sugus", name: "Sugus (Boss)", slots: [
+    ["hello", "The first time you talk to him", "So. You're the one."], ["job", "Waiting for you to finish a job", "Boss is waiting."],
+    ["done", "You finished a job", "Good work."]] });
+  CAST.push({ id: "yaya", name: "Yaya", slots: [["hello", "When you talk to her", "Oh, it's you."]] });
+
+  var current = CAST[0];
+  var recorder = null;
+  var cut = null;        // a long video or sound being cut into lines
+  var player = null;     // plays the parts of it
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = function (t) { $("msg").textContent = t || ""; };
+
+  function el(tag, props, kids) {
+    var n = Object.assign(document.createElement(tag), props || {});
+    (kids || []).forEach(function (k) { n.appendChild(k); });
+    return n;
+  }
+
+  /* ---------- turning a recording into a small, clean WAV file ---------- */
+  function decode(blob) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ac = new AC();
+    return blob.arrayBuffer()
+      .then(function (ab) { return new Promise(function (ok, no) { ac.decodeAudioData(ab, ok, no); }); })
+      .finally(function () { ac.close(); });
+  }
+
+  function clean(buf, start, end) {
+    var rate = 22050;
+    var len = Math.max(0.05, Math.min(end - start, 8));
+    var off = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
+    var src = off.createBufferSource();
+    src.buffer = buf;
+    src.connect(off.destination);
+    src.start(0, start, len);
+    return off.startRendering().then(function (out) {
+      var d = out.getChannelData(0);
+      var peak = 0, i;
+      for (i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+      if (peak < 0.01) throw new Error("silent");
+      var from = 0, to = d.length - 1;
+      while (from < to && Math.abs(d[from]) < peak * 0.04) from++;
+      while (to > from && Math.abs(d[to]) < peak * 0.04) to--;
+      from = Math.max(0, from - rate * 0.05 | 0);
+      to = Math.min(d.length - 1, to + (rate * 0.15 | 0));
+      return wav(d.subarray(from, to + 1), rate, 0.9 / peak);
+    });
+  }
+
+  // Where somebody is speaking: a list of { from, to } in seconds, split at pauses.
+  function spoken(buf) {
+    var step = Math.round(buf.sampleRate * 0.02);
+    var loudness = [], c, i, j;
+    for (i = 0; i < buf.length; i += step) loudness.push(0);
+    for (c = 0; c < buf.numberOfChannels; c++) {
+      var d = buf.getChannelData(c);
+      for (i = 0, j = 0; i < d.length; i += step, j++) {
+        var sum = 0, n = Math.min(step, d.length - i);
+        for (var k = 0; k < n; k++) sum += d[i + k] * d[i + k];
+        loudness[j] = Math.max(loudness[j], Math.sqrt(sum / n));
+      }
+    }
+    var sorted = loudness.slice().sort(function (a, b) { return a - b; });
+    var loud = sorted[Math.floor(sorted.length * 0.98)] || 0;
+    var hush = sorted[Math.floor(sorted.length * 0.2)] || 0;       // the room's own noise
+    var edge = Math.max(0.004, loud * 0.1, Math.min(hush * 3, loud * 0.4));
+    var out = [];
+    loudness.forEach(function (v, n) {
+      if (v < edge) return;
+      var t = n * step / buf.sampleRate, last = out[out.length - 1];
+      if (last && t - last.to < 0.7) last.to = t + 0.02;          // a short pause is part of the same line
+      else out.push({ from: t, to: t + 0.02 });
+    });
+    return out.filter(function (p) { return p.to - p.from >= 0.2; }).map(function (p) {
+      return { from: Math.max(0, p.from - 0.08), to: Math.min(buf.duration, p.to + 0.18) };
+    });
+  }
+
+  function wav(data, rate, gain) {
+    var v = new DataView(new ArrayBuffer(44 + data.length * 2));
+    var str = function (at, s) { for (var i = 0; i < s.length; i++) v.setUint8(at + i, s.charCodeAt(i)); };
+    str(0, "RIFF"); v.setUint32(4, 36 + data.length * 2, true); str(8, "WAVE"); str(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, "data"); v.setUint32(40, data.length * 2, true);
+    for (var i = 0; i < data.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i] * gain)) * 32767, true);
+    return new Blob([v.buffer], { type: "audio/wav" });
+  }
+
+  function save(name, buf, from, to) {
+    return clean(buf, from, to).then(function (w) { return VOICE.put(name, w); });
+  }
+
+  function failed(e) {
+    msg(e && e.message === "silent" ? "That recording was silent. Try again, closer to the microphone." : "Could not read the sound in that file. Try another one (MP4, MOV, M4A, MP3 or WAV).");
+    draw();
+  }
+
+  function done() {
+    msg("Saved! The game on this device will use it.");
+    draw();
+  }
+
+  // a recording made here
+  function keep(name, blob) {
+    msg("Saving...");
+    return decode(blob).then(function (buf) { return save(name, buf, 0, buf.duration); }).then(done).catch(failed);
+  }
+
+  // a file somebody sent: a sound or a video, with one line in it or many
+  function upload(slot, file) {
+    msg("Reading " + file.name + "...");
+    var who = current;
+    return decode(file).then(function (buf) {
+      var parts = spoken(buf);
+      if (!parts.length) throw new Error("silent");
+      if (parts.length === 1 && parts[0].to - parts[0].from <= 8) {
+        cut = null;
+        return save(who.id + "_" + slot, buf, parts[0].from, parts[0].to).then(done);
+      }
+      var first = who.slots.findIndex(function (s) { return s[0] === slot; });
+      parts.forEach(function (p, i) { p.slot = who.slots[first + i] ? who.slots[first + i][0] : ""; });
+      cut = { buf: buf, file: file.name, who: who, first: slot, parts: parts };
+      msg("");
+      draw();
+      $("cut").scrollIntoView({ block: "start" });
+    }).catch(failed);
+  }
+
+  function hush() {
+    if (player && player.source) { try { player.source.stop(); } catch (e) { /* already over */ } player.source = null; }
+  }
+
+  function hear(from, to) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!player) player = { ac: new AC(), source: null };
+    hush();
+    player.ac.resume();
+    var s = player.source = player.ac.createBufferSource();
+    s.buffer = cut.buf;
+    s.connect(player.ac.destination);
+    s.start(0, from, Math.min(to - from, 8));
+  }
+
+  function drawCut() {
+    var box = $("cut");
+    box.textContent = "";
+    if (!cut) return;
+    var clock = function (t) { return Math.floor(t / 60) + ":" + ("0" + Math.floor(t % 60)).slice(-2); };
+    var kids = [
+      el("div", { className: "title", textContent: cut.file + " - lines for " + cut.who.name }),
+      el("div", { className: "say", textContent: "Found " + cut.parts.length + (cut.parts.length === 1 ? " part" : " parts") +
+        ". Press HEAR and check the line next to each one. JOIN glues a part to the one below it." })
+    ];
+    cut.parts.forEach(function (p, i) {
+      var listen = el("button", { textContent: "HEAR" });
+      listen.onclick = function () { hear(p.from, p.to); };
+      var pick = el("select", {}, [el("option", { value: "", textContent: "(do not use)" })].concat(cut.who.slots.map(function (s) {
+        return el("option", { value: s[0], textContent: s[1] + " - " + s[2] });
+      })));
+      pick.value = p.slot;
+      pick.onchange = function () { p.slot = pick.value; };
+      var long = p.to - p.from;
+      var row = [el("span", { className: "when", textContent: clock(p.from) + " (" + long.toFixed(1) + "s" + (long > 8 ? ", cut to 8" : "") + ")" }), listen, pick];
+      if (i < cut.parts.length - 1) {
+        var join = el("button", { textContent: "JOIN" });
+        join.onclick = function () {
+          p.to = cut.parts[i + 1].to;
+          cut.parts.splice(i + 1, 1);
+          // the lines below move up, so none is skipped
+          var at = cut.who.slots.findIndex(function (s) { return s[0] === p.slot; });
+          if (at >= 0) cut.parts.slice(i + 1).forEach(function (q, k) { q.slot = cut.who.slots[at + 1 + k] ? cut.who.slots[at + 1 + k][0] : ""; });
+          draw();
+        };
+        row.push(join);
+      }
+      kids.push(el("div", { className: "part" }, row));
+    });
+    var yes = el("button", { textContent: "SAVE THESE LINES", className: "go" });
+    yes.onclick = function () {
+      var chosen = cut.parts.filter(function (p) { return p.slot; });
+      var names = chosen.map(function (p) { return p.slot; });
+      if (!chosen.length) { msg("Pick a line for at least one part."); return; }
+      if (names.some(function (n, i) { return names.indexOf(n) !== i; })) { msg("Two parts are set to the same line. Change one of them."); return; }
+      var job = cut;
+      yes.disabled = true;
+      msg("Saving...");
+      hush();
+      chosen.reduce(function (wait, p) {
+        return wait.then(function () {
+          return save(job.who.id + "_" + p.slot, job.buf, p.from, p.to).catch(function (e) { if (e.message !== "silent") throw e; });
+        });
+      }, Promise.resolve()).then(function () {
+        cut = null;
+        msg("Saved " + chosen.length + " lines! The game on this device will use them.");
+        draw();
+      }).catch(failed);
+    };
+    var whole = el("button", { textContent: "IT IS ALL ONE LINE" });
+    whole.onclick = function () {
+      var job = cut;
+      cut = null;
+      hush();
+      save(job.who.id + "_" + job.first, job.buf, job.parts[0].from, job.parts[job.parts.length - 1].to).then(done).catch(failed);
+    };
+    var no = el("button", { textContent: "CANCEL" });
+    no.onclick = function () { cut = null; hush(); msg(""); draw(); };
+    kids.push(el("div", { className: "acts" }, [yes, whole, no]));
+    box.appendChild(el("div", { className: "cut" }, kids));
+  }
+
+  function record(name, button) {
+    if (recorder) { recorder.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { msg("This browser cannot record. Use UPLOAD instead."); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var chunks = [];
+      var r = recorder = new MediaRecorder(stream);
+      var limit = setTimeout(function () { if (r.state === "recording") r.stop(); }, 6000);
+      r.ondataavailable = function (e) { chunks.push(e.data); };
+      r.onstop = function () {
+        clearTimeout(limit);
+        recorder = null;
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        button.classList.remove("on");
+        keep(name, new Blob(chunks, { type: r.mimeType }));
+      };
+      r.start();
+      button.classList.add("on");
+      button.textContent = "STOP";
+      msg("Recording... press STOP when done (6 seconds at most).");
+    }).catch(function () { msg("The microphone is blocked. Allow it for this page, or use UPLOAD instead."); });
+  }
+
+  function play(name) {
+    var got = VOICE.local[name] ? VOICE.get(name).then(URL.createObjectURL) : Promise.resolve(VOICE.files[name]);
+    got.then(function (url) { new Audio(url).play(); });
+  }
+
+  function draw() {
+    drawCut();
+    var tabs = $("tabs");
+    tabs.textContent = "";
+    CAST.forEach(function (c) {
+      var n = c.slots.filter(function (s) { return VOICE.has(c.id + "_" + s[0]); }).length;
+      var b = el("button", { textContent: c.name + (n ? " (" + n + ")" : ""), className: c === current ? "on" : "" });
+      b.onclick = function () { if (!recorder) { current = c; msg(""); draw(); } };
+      tabs.appendChild(b);
+    });
+
+    var rows = $("rows");
+    rows.textContent = "";
+    current.slots.forEach(function (s) {
+      var name = current.id + "_" + s[0];
+      var rec = el("button", { textContent: "RECORD", className: "rec" });
+      rec.onclick = function () { record(name, rec); };
+      var listen = el("button", { textContent: "PLAY", disabled: !VOICE.has(name) });
+      listen.onclick = function () { play(name); };
+      var file = el("input", { type: "file", accept: "audio/*,video/*", hidden: true });
+      file.onchange = function () { if (file.files[0]) upload(s[0], file.files[0]); };
+      var up = el("label", { className: "btn", textContent: "UPLOAD" }, [file]);
+      var del = el("button", { textContent: "REMOVE", disabled: !VOICE.local[name] });
+      del.onclick = function () {
+        if (confirm("Remove this recording from this device?")) VOICE.remove(name).then(draw);
+      };
+      rows.appendChild(el("div", { className: "row" + (VOICE.has(name) ? " has" : "") }, [
+        el("span", { className: "state", textContent: VOICE.local[name] ? "on this device" : (VOICE.files[name] ? "on the website" : "") }),
+        el("div", { className: "title", textContent: s[1] }),
+        el("div", { className: "say", textContent: "Say: \"" + s[2] + "\"  (or anything funny)" }),
+        el("div", { className: "acts" }, [rec, listen, up, del])
+      ]));
+    });
+    var total = Object.keys(Object.assign({}, VOICE.files, VOICE.local)).length;
+    $("pack").textContent = "DOWNLOAD VOICE PACK (" + total + " CLIPS)";
+    $("pack").disabled = !total;
+  }
+
+  /* ---------- the voice pack: a zip with the clips and the list of them ---------- */
+  function crc32(u8) {
+    var c, crc = 0xffffffff;
+    for (var i = 0; i < u8.length; i++) {
+      c = (crc ^ u8[i]) & 0xff;
+      for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crc = (crc >>> 8) ^ c;
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function zip(files) {
+    var parts = [], central = [], offset = 0, enc = new TextEncoder();
+    var header = function (size, fields) {
+      var v = new DataView(new ArrayBuffer(size));
+      fields.forEach(function (f) { if (f[0] === 4) v.setUint32(f[1], f[2], true); else v.setUint16(f[1], f[2], true); });
+      return new Uint8Array(v.buffer);
+    };
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+      var local = header(30, [[4, 0, 0x04034b50], [2, 4, 20], [4, 14, crc], [4, 18, n], [4, 22, n], [2, 26, name.length]]);
+      var dir = header(46, [[4, 0, 0x02014b50], [2, 4, 20], [2, 6, 20], [4, 16, crc], [4, 20, n], [4, 24, n], [2, 28, name.length], [4, 42, offset]]);
+      parts.push(local, name, f.data);
+      central.push(dir, name);
+      offset += 30 + name.length + n;
+    });
+    var dirSize = central.reduce(function (s, p) { return s + p.length; }, 0);
+    var end = header(22, [[4, 0, 0x06054b50], [2, 8, files.length], [2, 10, files.length], [4, 12, dirSize], [4, 16, offset]]);
+    return new Blob(parts.concat(central, [end]), { type: "application/zip" });
+  }
+
+  $("pack").onclick = function () {
+    var names = Object.keys(Object.assign({}, VOICE.files, VOICE.local)).sort();
+    msg("Packing...");
+    Promise.all(names.map(function (name) {
+      var local = VOICE.local[name];
+      var path = local ? "voices/" + name + ".wav" : VOICE.files[name];
+      var bytes = local ? VOICE.get(name).then(function (b) { return b.arrayBuffer(); })
+        : fetch(path).then(function (r) { if (!r.ok) throw new Error(path); return r.arrayBuffer(); });
+      return bytes.then(function (ab) { return { name: path, data: new Uint8Array(ab) }; });
+    })).then(function (files) {
+      var list = "// Written by the Voice Studio.\nwindow.VOICE_FILES = " +
+        JSON.stringify(files.map(function (f) { return f.name.slice("voices/".length); }), null, 2) + ";\n";
+      files.push({ name: "voices/voices.js", data: new TextEncoder().encode(list) });
+      var a = el("a", { href: URL.createObjectURL(zip(files)), download: "voice-pack.zip" });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      msg("Downloaded voice-pack.zip. Extract it into the game folder.");
+    }).catch(function () { msg("Could not build the pack. One of the published clips is missing."); });
+  };
+
+  VOICE.init().then(draw);
+})();
+</script>
+</body>
+</html>
