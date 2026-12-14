@@ -98,6 +98,11 @@
   }
 
   function flash(s, x, y, o) {
+    // two hits in the same instant on the same spot would add up to a white blot: one flash is enough
+    var m = mem(s), now = s.time.now;
+    m.lit = (m.lit || []).filter(function (f) { return now - f.t >= 0 && now - f.t < 60; });
+    if (m.lit.some(function (f) { return f.tint === o.tint && Math.abs(f.x - x) < 8 && Math.abs(f.y - y) < 8; })) return;
+    m.lit.push({ t: now, x: x, y: y, tint: o.tint });
     var c = Object.assign({ depth: AIR }, o);
     c.ms = s.dur(o.ms || 300);
     FX.flash(s, x, y, c);
@@ -1321,9 +1326,9 @@
   // golden rays (behind the panels) and confetti. Everything stays under the banner (400) and the repair bill (500).
   function celebrate(s) {
     var cx = W / 2, cy = 130;
-    s.time.delayedCall(450, function () { safe(function () { sfx(s, "cheer"); }); });
+    later(s, 450, function () { sfx(s, "cheer"); });
     var halo0 = FX.glow(s, cx, cy, { tint: 0xffd060, sx: 5, sy: 2.2, a: 0, depth: VEIL });
-    s.tweens.add({ targets: halo0, alpha: 0.14, delay: 400, duration: 700 });
+    s.tweens.add({ targets: halo0, alpha: 0.14, delay: s.dur(400), duration: s.dur(700) });
     if (!FX.low) {
       var rays = s.add.graphics().setDepth(VEIL).setBlendMode(ADD).setPosition(cx, cy).setAlpha(0);
       for (var i = 0; i < 12; i++) {
@@ -1331,25 +1336,25 @@
         rays.fillStyle(0xffd866, 0.05);
         rays.fillTriangle(0, 0, Math.cos(a - 0.09) * 520, Math.sin(a - 0.09) * 520, Math.cos(a + 0.09) * 520, Math.sin(a + 0.09) * 520);
       }
-      s.tweens.add({ targets: rays, alpha: 1, delay: 400, duration: 800 });
-      s.tweens.add({ targets: rays, angle: 360, duration: 42000, repeat: -1 });
+      s.tweens.add({ targets: rays, alpha: 1, delay: s.dur(400), duration: s.dur(800) });
+      s.tweens.add({ targets: rays, angle: 360, duration: 42000, repeat: -1 });      // (a slow turn, not an effect length)
     }
     var piece = { add: false, tint: PARTY, depth: AIR, scale: [2.2, 1.8], alpha: [1, 0.6], spin: 420 };
     var cannon = function () {
       [[70, -70], [W - 70, -110]].forEach(function (c) {
         ["fx_px", "fx_leaf"].forEach(function (tex) {
           shapes(s);
-          FX.emit(s, c[0], 440, Object.assign({}, piece, { n: 14, tex: tex, angle: [c[1] - 16, c[1] + 16], speed: [320, 620], gravity: 430, drag: 0.9, life: [1700, 2700] }));
+          burst(s, c[0], 440, Object.assign({}, piece, { n: 14, tex: tex, angle: [c[1] - 16, c[1] + 16], speed: [320, 620], gravity: 430, drag: 0.9, life: [1700, 2700] }));
         });
       });
     };
-    s.time.delayedCall(500, function () { safe(cannon); });
-    s.time.delayedCall(1500, function () { safe(cannon); });
+    later(s, 500, cannon);
+    later(s, 1500, cannon);
     var t = 0, acc = 0;
     var stop = FX.live(s, function (time, dt) {
       t += dt; acc += dt;
       if (FX.low && t > 10000) { stop(); return; }      // phones: the party winds down
-      if (t < 500 || acc < (t < 7000 ? 110 : 420)) return;
+      if (t < s.dur(500) || acc < (t < 7000 ? 110 : 420)) return;
       acc = 0;
       safe(function () {
         FX.emit(s, W / 2, 16, Object.assign({}, piece, { n: 2, tex: Math.random() < 0.5 ? "fx_px" : "fx_leaf", spread: [W / 2, 18],
@@ -1366,7 +1371,7 @@
   // slow ash and a cool, dim light
   function mourn(s) {
     var shade = s.add.rectangle(W / 2, 300, W, 600, 0x1c2a52, 1).setDepth(VEIL).setAlpha(0);
-    s.tweens.add({ targets: shade, alpha: 0.34, duration: 1500 });
+    s.tweens.add({ targets: shade, alpha: 0.34, duration: s.dur(1500) });
     var acc = 0;
     FX.live(s, function (time, dt) {
       acc += dt;

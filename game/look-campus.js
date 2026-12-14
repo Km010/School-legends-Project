@@ -281,7 +281,7 @@
       im.rotation = -0.62;
       st.shafts.push({ o: im, u: i / 4 + rand(0, 0.08), w: [150, 80, 190, 100][i], ph: i * 1.9 });
     }
-    st.grade = s.add.image(0, 0, "lc_grade").setDepth(3940);
+    st.grade = low ? null : s.add.image(0, 0, "lc_grade").setDepth(3940);   // phones: one full-screen layer less
     st.vig = s.add.image(0, 0, "vw_vig").setAlpha(0.6).setDepth(3970);
   }
 
@@ -312,7 +312,7 @@
 
     // the light that stays with the view (a hair bigger than it, so no edge ever shows)
     st.vig.setPosition(v.mx, v.my).setDisplaySize(v.w * 1.03, v.h * 1.03);
-    st.grade.setPosition(v.mx, v.my).setDisplaySize(v.w * 1.03, v.h * 1.03);
+    if (st.grade) st.grade.setPosition(v.mx, v.my).setDisplaySize(v.w * 1.03, v.h * 1.03);
     st.sun.setPosition(v.x1 + v.w * 0.05, v.y1 + v.h * 0.08).setDisplaySize(v.w * 1.1, v.h * 1.25).setAlpha(0.065 + 0.012 * Math.sin(t * 0.6));
     var k = v.w / s.cameras.main.width;                                  // 1 at normal size
     for (i = 0; i < st.shafts.length; i++) {
