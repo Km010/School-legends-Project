@@ -363,7 +363,7 @@ Object.assign(BattleScene.prototype, {
     var id = weighted(options.map(function (o) { return [o.move.id, o.move.weight]; }));
     if (r.force) { id = r.force; r.force = null; }   // used for testing
     var pick = options.find(function (o) { return o.move.id === id; }) || options[0];
-    var target = main && pick.targets.indexOf(main) !== -1 && Math.random() < 0.7 ? main : this.pickTarget(pick.targets);
+    var target = main && pick.targets.indexOf(main) !== -1 && BRNG() < 0.7 ? main : this.pickTarget(pick.targets);
     var node = pick.from.filter(function (n) { return pick.fits(n, target); })
       .sort(function (a, b) { return a.d - b.d; })[0];
     return { move: pick.move.id, target: target, node: node };

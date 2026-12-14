@@ -213,7 +213,7 @@ class BattleScene extends Phaser.Scene {
   pickTarget(list, free) {
     var baited = this.baitFor(list, free);
     if (baited) return baited;
-    if (this.diff.smartAim && Math.random() < this.diff.smartAim) {
+    if (this.diff.smartAim && BRNG() < this.diff.smartAim) {
       return list.slice().sort(function (a, b) { return a.hp - b.hp; })[0];
     }
     return list[rnd(0, list.length - 1)];
@@ -1257,7 +1257,7 @@ class BattleScene extends Phaser.Scene {
       if (this.def.girl && h.inLove === 0 && !h.loveWait) return this.loveMode(h);
     }
     // Peach's weakness: Yaya walks past and he forgets what he was doing.
-    if (h.id === "peach" && Math.random() < this.rule("yayaChance", D.yayaChance)) {
+    if (h.id === "peach" && BRNG() < this.rule("yayaChance", D.yayaChance)) {
       this.shout(h, "YAYA!", "#ff9bd5");
       return this.endAction([
         "Yaya walks past the door.",
@@ -1322,7 +1322,7 @@ class BattleScene extends Phaser.Scene {
     }
     n = this.boostHit(a, e, n, opt);      // combo and comeback (battle-extra.js)
     // opt.rolled = the skill has already rolled its own critical (Cheap Shot)
-    if (a && a.axe > 0 && !opt.rolled && Math.random() < D.battle.forgeBonus) {
+    if (a && a.axe > 0 && !opt.rolled && BRNG() < D.battle.forgeBonus) {
       this.notes.push("Keano's AXE lands a CRITICAL! +" + n + " damage.");
       n *= 2;
       opt.crit = true;
@@ -1580,7 +1580,7 @@ class BattleScene extends Phaser.Scene {
       lines.push("SCIENCE TEST MELTDOWN! For 3 turns PK charges on his own!");
 
     } else if (s.id === "cheapshot") {
-      var crit = h.focus || Math.random() < 0.35 + (h.axe > 0 ? D.battle.forgeBonus : 0);
+      var crit = h.focus || BRNG() < 0.35 + (h.axe > 0 ? D.battle.forgeBonus : 0);
       h.focus = false;
       var cd = (h.atk + rnd(0, 3)) * (crit ? 2 : 1);
       lines.push(crit ? "Peach slips behind " + e.name + "... CRITICAL! " + cd + " damage."
@@ -1595,7 +1595,7 @@ class BattleScene extends Phaser.Scene {
       this.dmgEnemy(e, 6);
       if (e.alive && e.lecture === 0) this.startTalk(e, lines, 1, true);
       var auto = this.heroes.find(function (x) { return x.id === "auto" && x.alive && !x.mad; });
-      if (auto && Math.random() < 0.33) {
+      if (auto && BRNG() < 0.33) {
         auto.mad = true;
         lines.push("Peach: 'Nice ears, Auto.'  (Peach, why?)");
         lines.push("Auto's ears turn bright red. He is MAD!");
@@ -2079,7 +2079,7 @@ class BattleScene extends Phaser.Scene {
   rageTurn(h) {
     var self = this;
     var allies = this.livingHeroes().filter(function (x) { return x !== h; });
-    var hitAlly = allies.length > 0 && Math.random() < this.rule("rageFF", 0.3);
+    var hitAlly = allies.length > 0 && BRNG() < this.rule("rageFF", 0.3);
     var pool = hitAlly ? allies : this.foes();
     var best = null;
     var reach = this.reachFor(h);
@@ -2372,7 +2372,7 @@ class BattleScene extends Phaser.Scene {
       var pk = this.pkHero();
       var auto = this.heroes.find(function (x) { return x.id === "auto" && x.alive; });
       dmg = Math.round(4 * mult);
-      if (auto && (Math.random() < 0.55 || !pk.alive)) {
+      if (auto && (BRNG() < 0.55 || !pk.alive)) {
         lines.push("Smart Remark: 'Nice ears, Auto. Can you hear me from over there?'  " + dmg + " damage.");
         this.hurt(auto, dmg, lines);
         if (auto.alive && !auto.mad) {
@@ -2744,12 +2744,12 @@ class BattleScene extends Phaser.Scene {
 // a skill with limited uses that has been used
 function isSpent(s) { return s.uses !== undefined && s.left < s.uses; }
 
-function rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+function rnd(a, b) { return Math.floor(BRNG() * (b - a + 1)) + a; }
 
 // pick one of [[name, weight], ...]
 function weighted(list) {
   var total = list.reduce(function (s, m) { return s + m[1]; }, 0);
-  var roll = Math.random() * total;
+  var roll = BRNG() * total;
   for (var i = 0; i < list.length; i++) {
     roll -= list[i][1];
     if (roll <= 0) return list[i][0];

@@ -268,6 +268,7 @@ class TitleScene extends Phaser.Scene {
     var items = [
       { label: "NEW GAME" },
       { label: "CONTINUE", disabled: !canContinue },
+      { label: "CO-OP ONLINE" },
       { label: "HOW TO PLAY" },
       { label: "SETTINGS" }
     ];
@@ -285,7 +286,8 @@ class TitleScene extends Phaser.Scene {
     this.say("");
     if (i === 0) this.openStory();
     else if (i === 1) this.openSlots("load");
-    else if (i === 2) this.openHow();
+    else if (i === 2) { if (typeof COOP !== "undefined") COOP.open(this); }
+    else if (i === 3) this.openHow();
     else this.openSettings(0);
   }
 
@@ -543,6 +545,7 @@ class TitleScene extends Phaser.Scene {
 
   /* ---------------- keyboard ---------------- */
   onKey(k) {
+    if (window.COOP_UI_OPEN) return;
     var up = k === "UP" || k === "W";
     var down = k === "DOWN" || k === "S";
     var ok = k === "ENTER" || k === "SPACE";
