@@ -83,13 +83,13 @@ const FRAMES = {
   // front-only details of the clothes (stripes, buttons, badges, logos) go away: the middle of the body is one colour
   plain: function (R, g) {
     var count = {}, best = null, x, y;
-    for (y = R.face + 1; y < R.legTop; y++) for (x = 4; x <= R.w - 5; x++) {
+    for (y = R.face; y < R.legTop; y++) for (x = 4; x <= R.w - 5; x++) {
       var c = g[y][x];
       if (FRAMES.solid(c)) { count[c.toLowerCase()] = (count[c.toLowerCase()] || 0) + 1; }
     }
     Object.keys(count).forEach(function (k) { if (!best || count[k] > count[best]) best = k; });
     if (!best) return;
-    for (y = R.face + 1; y < R.legTop; y++) for (x = 4; x <= R.w - 5; x++) if (FRAMES.solid(g[y][x])) g[y][x] = best;
+    for (y = R.face; y < R.legTop; y++) for (x = 4; x <= R.w - 5; x++) if (FRAMES.solid(g[y][x])) g[y][x] = best;
   },
   // the face of the front picture slid sideways: the eyes, mouth and cheeks move by `by` pixels; with `drop`, the ones on
   // the far side are left out (they are hidden behind the nose)
@@ -128,7 +128,14 @@ const FRAMES = {
   },
   // turned half-way: the face slid to the front side, the clothes as they are
   diagonal: function (R, away) {
-    if (away) return FRAMES.back(R);
+    if (away) {                                                  // the back of the head turned a little: the head slides to the front side, a cheek shows
+      var b = FRAMES.back(R), y, x;
+      FRAMES.move(b, 0, 0, R.w - 1, R.face - 2, -1, 0);
+      for (y = R.face - 4; y < R.face - 1; y++) {
+        for (x = 0; x < R.w; x++) if (FRAMES.solid(b[y][x])) { if (b[y][x] === R.hair) b[y][x] = R.skin; break; }
+      }
+      return b;
+    }
     var g = FRAMES.copy(R.g);
     FRAMES.turnFace(R, g, 1, false);
     return g;
