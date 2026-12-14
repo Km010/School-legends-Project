@@ -8,7 +8,7 @@
 
 const LANG = {
   th: SETTINGS.data.lang === "th",
-  FONT: '"Chakra Petch", "Press Start 2P", sans-serif',
+  FONT: '"Unifont Thai", "Chakra Petch", "Press Start 2P", sans-serif',      // a pixel font that has Thai letters
   skip: false,        // true while text that must not be translated is being set
   exact: {},
   patterns: [],

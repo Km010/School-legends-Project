@@ -126,7 +126,20 @@ class MapScene extends Phaser.Scene {
     var id = this.leaderId();
     this.player = this.makeActor(id, x, y, D.heroes[id].name, this.cfg.scale);
     this.walkT = 0;
-    this.trail = [{ x: x, y: y }];   // the leader's recent path; the gang follows it
+    // the leader's recent path; the gang follows it. It starts as a line trailing off behind the leader (down and to the left),
+    // so friends who join before you have walked anywhere already stand apart, with their name tags readable.
+    var b = this.cfg.bounds;
+    var seed = null;
+    // the first direction where the whole line is free of walls and furniture
+    [[-3, 3], [3, 3], [0, 3], [-3, 0], [3, 0], [-3, -3], [3, -3], [0, -3]].some(function (d) {
+      var line = [];
+      for (var j = 60; j >= 1; j--) line.push({ x: Phaser.Math.Clamp(x + d[0] * j, b.x1, b.x2), y: Phaser.Math.Clamp(y + d[1] * j, b.y1, b.y2) });
+      if (line.some(function (q) { return this.blocked(q.x, q.y); }, this)) return false;
+      seed = line;
+      return true;
+    }, this);
+    this.trail = seed || [];
+    this.trail.push({ x: x, y: y });
   }
 
   /* ---------------- who you play as ---------------- */
@@ -250,17 +263,23 @@ class MapScene extends Phaser.Scene {
       if (tr.length > 300) tr.shift();
     }
     var sc = this.cfg.scale;
+    var self = this;
     var run = Math.max(240, (this.cfg.speed || 175) * 1.35) * (this.running ? 1.7 : 1);   // keep up with the leader
     this.followers.forEach(function (f, i) {
-      var t = tr[Math.max(0, tr.length - 1 - (i + 1) * 7)];
+      var t = tr[Math.max(0, tr.length - 1 - (i + 1) * 11)];      // 11 steps (about 44px) between friends
       var a = f.a;
       var dx = t.x - a.x, dy = t.y - a.y;
       var d = Math.hypot(dx, dy);
       var moving = d > 1.5;
       if (moving) {
         var step = Math.min(d, run * delta / 1000);
-        a.x += dx / d * step;
-        a.y += dy / d * step;
+        // friends are not ghosts: walls and furniture stop them like they stop you (they slide along, and catch up if stuck)
+        var nx = a.x + dx / d * step, ny = a.y + dy / d * step;
+        var ox = a.x, oy = a.y;
+        if (!self.blocked(nx, a.y)) a.x = nx;
+        if (!self.blocked(a.x, ny)) a.y = ny;
+        f.stuck = (a.x === ox && a.y === oy) ? (f.stuck || 0) + delta : 0;
+        if (f.stuck > 700 || d > 700) { a.x = t.x; a.y = t.y; f.stuck = 0; }
         if (Math.abs(dx) > 0.5) a.img.setFlipX(dx < 0);
         f.walkT += delta / 1000;
       }

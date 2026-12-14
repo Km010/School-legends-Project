@@ -219,10 +219,10 @@ class PauseMenu {
     var small = QUESTS.goals(reg).side;
     this.txt(256, 396, small ? small.text : (q.met ? "ALL OF BIG BOSS'S JOBS ARE DONE." : "TALK TO BIG BOSS TO GET A JOB."), 8, "#ffffff");
 
-    this.sub = new UI.Menu(this.scene, 256, 424, [{ label: "ARROW FOLLOWS: " + (q.track === "side" ? "SIDE QUEST" : "MAIN QUEST") }], {
+    this.sub = new UI.Menu(this.scene, 256, 424, [{ label: "ARROW FOLLOWS: " + (q.track === "side" && q.pick ? "SIDE QUEST" : "MAIN QUEST") }], {
       size: 10, lineH: 28, depth: 6004, fixed: true,
       onChoose: function () {
-        QUESTS.set(reg, { track: q.track === "side" ? "main" : "side" });
+        QUESTS.set(reg, { track: q.track === "side" && q.pick ? "main" : "side", pick: true });
         SND.sfx("ok");
         SAVE.autosave(reg);
         self.renderQuests();

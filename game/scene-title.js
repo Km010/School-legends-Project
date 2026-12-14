@@ -24,6 +24,7 @@ class BootScene extends Phaser.Scene {
     try {
       Promise.all([
         document.fonts.load('16px "Press Start 2P"'),
+        document.fonts.load('16px "Unifont Thai"', "\u0e01\u0e02"),
         document.fonts.load('500 16px "Chakra Petch"', "\u0e01\u0e02"),
         VOICE.init()
       ]).then(go, go);
