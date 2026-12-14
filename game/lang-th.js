@@ -1461,6 +1461,6 @@ window.TH_TEXT = {
   "ONLY THE HOST STARTS FIGHTS.": "เฉพาะเจ้าของห้องเท่านั้นที่เริ่มการต่อสู้ได้",
   "OUT OF SYNC! LEAVE THE ROOM AND JOIN AGAIN.": "ภาพไม่ตรงกัน! ออกจากห้องแล้วเข้าใหม่",
   "WAITING FOR": "กำลังรอ",
-  "IS OFFLINE. THE TURN IS SKIPPED.": "หลุดจากเกมแล้ว ข้ามเทิร์น",
+  "OFFLINE": "หลุดออนไลน์",
   "NOT ONLINE YET": "ยังเล่นออนไลน์ไม่ได้",
 };

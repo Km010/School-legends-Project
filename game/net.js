@@ -127,7 +127,8 @@ const NET = {
     timer = setInterval(function () { Object.keys(seen).forEach(function (id) { if (Date.now() - seen[id] > 5000) drop(id); }); }, 1000);
     link.send = function (id, msg) { post({ t: "data", to: id, msg: msg }); };
     link.all = function (msg) { post({ t: "data", to: "*", msg: msg }); };
-    link.close = function () { clearInterval(timer); try { bc.close(); } catch (x) { } };
+    link.close = function () { clearInterval(timer); try { post({ t: "hostbye", to: "*" }); bc.close(); } catch (x) { } };
+    window.addEventListener("pagehide", function () { try { post({ t: "hostbye", to: "*" }); } catch (x) { } });
     setTimeout(function () { ready(null); }, 0);
     return link;
   },
@@ -137,6 +138,7 @@ const NET = {
     bc.onmessage = function (e) {
       var d = e.data;
       if (!d || (d.to !== id && d.to !== "*")) return;
+      if (d.t === "hostbye") { if (up && link.onclose) { up = false; clearInterval(timer); link.onclose(); } return; }
       if (d.t === "ok" && !up) { up = true; clearInterval(timer); timer = setInterval(function () { post({ t: "ping" }); }, 1000); ready(null); }
       else if (d.t === "data" && up && link.onmsg) link.onmsg(d.msg);
     };

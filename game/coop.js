@@ -33,7 +33,7 @@ const COOP = {
 };
 
 (function () {
-  var T = function (s) { return window.LANG ? LANG.tr(s) : s; };
+  var T = function (s) { return typeof LANG !== "undefined" ? LANG.tr(s) : s; };
   var safe = function (fn) { try { return fn(); } catch (e) { if (window.console) console.warn("coop", e); } };
   var HEROES = ["pk", "peach", "auto", "meily", "duke", "first", "keano", "khaohom", "manggon"];
   var goOrig = null;
@@ -131,7 +131,7 @@ const COOP = {
     s.id = "coopCss";
     s.textContent =
       "#coop{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(10,10,24,.9);" +
-      "font-family:" + (window.LANG ? LANG.FONT : "monospace") + ";color:#fff;font-size:14px;line-height:1.5}" +
+      "font-family:" + (typeof LANG !== "undefined" ? LANG.FONT : "monospace") + ";color:#fff;font-size:14px;line-height:1.5}" +
       "#coop .p{width:min(94vw,520px);max-height:94vh;overflow:auto;background:#22223a;border:3px solid #ffd866;padding:16px;box-sizing:border-box}" +
       "#coop h2{margin:0 0 10px;font-size:16px;color:#ffd866}" +
       "#coop input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px;margin:4px 0 10px;background:#12121f;color:#fff;border:2px solid #6b6b9a}" +
@@ -346,7 +346,7 @@ const COOP = {
     var d = document.createElement("div");
     d.textContent = text;
     d.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9500;padding:8px 14px;border:2px solid " +
-      (bad ? "#ff6a6a" : "#ffd866") + ";background:#22223a;color:#fff;font-family:" + (window.LANG ? LANG.FONT : "monospace") + ";font-size:14px;max-width:92vw;text-align:center";
+      (bad ? "#ff6a6a" : "#ffd866") + ";background:#22223a;color:#fff;font-family:" + (typeof LANG !== "undefined" ? LANG.FONT : "monospace") + ";font-size:14px;max-width:92vw;text-align:center";
     document.body.appendChild(d);
     setTimeout(function () { d.remove(); }, bad ? 6000 : 3000);
   }
@@ -445,7 +445,8 @@ const COOP = {
   // a friend's player is not here: the turn passes
   function skipTurn(s, h) {
     s.mode = "none"; s.actingHero = h;
-    s.say([h.name + " " + T("IS OFFLINE. THE TURN IS SKIPPED.")], function () { s.endTurn(); s.nextTurn(); });
+    safe(function () { s.shout(h, T("OFFLINE"), "#c3cad4"); });
+    s.time.delayedCall(s.dur(900), function () { s.endTurn(); s.nextTurn(); });
   }
 
   function hashOf(s) {
