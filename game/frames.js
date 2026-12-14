@@ -71,226 +71,209 @@ const FRAMES = {
   // away from you: the face turns into hair
   back: function (R) {
     var g = FRAMES.copy(R.g), w = R.w, y, x;
-    var face = {};
-    for (y = 0; y < R.face; y++) for (x = 0; x < w; x++) {
+    for (y = 2; y < R.face; y++) for (x = 0; x < w; x++) {
       var c = g[y][x];
-      if (!FRAMES.solid(c)) continue;
-      if (c === R.hair || c === "H") continue;
-      // anything between the hair and the neck that is not the hair: skin, eyes, mouth, cheeks, glasses
-      var lower = y >= Math.max(2, R.face - 6);
-      var edge = x < 3 || x > w - 4;
-      if (lower && !edge) g[y][x] = R.hair;
-      else if (lower) g[y][x] = R.hair;
+      if (FRAMES.solid(c) && c !== R.hair && c !== "H") g[y][x] = R.hair;
     }
     // the neck stays a small patch of skin
     for (x = Math.floor(w / 2) - 1; x <= Math.floor(w / 2); x++) if (FRAMES.solid(g[R.face - 1][x])) g[R.face - 1][x] = R.skin;
-    // little details on the front of the clothes (buttons, badges, logos) go away
-    for (y = R.face; y < R.legTop; y++) for (x = 3; x < w - 3; x++) {
-      var d = g[y][x];
-      if ("yzxwcWCIpPFQ".indexOf(d) >= 0 && d !== R.hair) g[y][x] = FRAMES.body(g, x, y);
-    }
+    FRAMES.plain(R, g);
     return g;
   },
-  // the colour of the clothes next to this spot
-  body: function (g, x, y) {
-    var around = [FRAMES.at(g, x - 1, y), FRAMES.at(g, x + 1, y), FRAMES.at(g, x, y - 1), FRAMES.at(g, x, y + 1)];
-    var seen = {}, best = null;
-    around.forEach(function (c) { if (FRAMES.solid(c) && "yzxwcWC".indexOf(c) < 0) { seen[c] = (seen[c] || 0) + 1; if (!best || seen[c] > seen[best]) best = c; } });
-    return best || FRAMES.at(g, x, y);
+  // front-only details of the clothes (stripes, buttons, badges, logos) go away: the middle of the body is one colour
+  plain: function (R, g) {
+    var count = {}, best = null, x, y;
+    for (y = R.face + 1; y < R.legTop; y++) for (x = 4; x <= R.w - 5; x++) {
+      var c = g[y][x];
+      if (FRAMES.solid(c)) { count[c.toLowerCase()] = (count[c.toLowerCase()] || 0) + 1; }
+    }
+    Object.keys(count).forEach(function (k) { if (!best || count[k] > count[best]) best = k; });
+    if (!best) return;
+    for (y = R.face + 1; y < R.legTop; y++) for (x = 4; x <= R.w - 5; x++) if (FRAMES.solid(g[y][x])) g[y][x] = best;
   },
-  // from the side: one eye, the face pushed to the front, the back of the head in hair, a narrower body
+  // the face of the front picture slid sideways: the eyes, mouth and cheeks move by `by` pixels; with `drop`, the ones on
+  // the far side are left out (they are hidden behind the nose)
+  turnFace: function (R, g, by, drop) {
+    var y, x, feats, skin = R.skin;
+    for (y = 3; y < R.face; y++) {
+      feats = [];
+      for (x = 0; x < R.w; x++) {
+        var c = g[y][x];
+        if (FRAMES.solid(c) && c !== R.hair && c !== "H" && c.toLowerCase() !== skin.toLowerCase()) feats.push([x, c]);
+      }
+      feats.forEach(function (f) { g[y][f[0]] = skin; });
+      feats.forEach(function (f) {
+        if (drop && f[0] > R.mid) return;
+        var nx = f[0] - by;
+        if (nx >= 0 && FRAMES.solid(g[y][nx]) && g[y][nx] !== R.hair && g[y][nx] !== "H") g[y][nx] = f[1];
+        else if (FRAMES.solid(g[y][nx + 1]) && g[y][nx + 1] !== R.hair) g[y][nx + 1] = f[1];
+      });
+    }
+  },
+  // from the side: one eye at the front edge, the back of the head in hair, a nose, no logo on the chest
   side: function (R) {
-    var g = FRAMES.copy(R.g), w = R.w, n = R.n, y, x;
-    // 1. the face: both eyes become one, nose side to the left, the right third of the head is hair
-    for (y = 0; y < R.face; y++) {
-      var row = g[y], first = -1, last = -1;
-      for (x = 0; x < w; x++) if (FRAMES.solid(row[x])) { if (first < 0) first = x; last = x; }
+    var g = FRAMES.copy(R.g), w = R.w, y, x;
+    FRAMES.turnFace(R, g, 1, true);
+    for (y = 3; y < R.face - 1; y++) {
+      var first = -1, last = -1;
+      for (x = 0; x < w; x++) if (FRAMES.solid(g[y][x])) { if (first < 0) first = x; last = x; }
       if (first < 0) continue;
-      var span = last - first + 1;
-      if (y >= 2 && y < R.face - 1) {
-        var cut = first + Math.round(span * 0.62);
-        for (x = cut; x <= last; x++) if (row[x] !== R.hair && row[x] !== "H") row[x] = R.hair;     // the back of the head
-        // the eyes: the one on the right goes (it is behind the nose), the left one moves to the front edge
-        var eyes = [];
-        for (x = first; x <= last; x++) if (row[x] === "k") eyes.push(x);
-        if (eyes.length >= 2) { row[eyes[eyes.length - 1]] = R.skin; if (eyes.length > 2) row[eyes[eyes.length - 2]] = R.skin; }
-        if (eyes.length >= 1) {
-          var e = eyes[0];
-          if (e > first + 1) { row[e] = R.skin; row[e - 1] = "k"; }
-        }
-        // a nose: one skin pixel sticking out at the front on the mouth row
-        if (y === R.face - 3 && FRAMES.solid(row[first])) row[first - 1] = R.skin;
-      }
+      var cut = first + Math.round((last - first + 1) * 0.66);
+      for (x = cut; x <= last; x++) if (g[y][x] !== "H") g[y][x] = R.hair;
     }
-    // 2. the body: two columns narrower (the far arm hides behind the body), the near arm in the middle
-    var cols = [1, w - 2];
-    for (y = R.face; y < R.legTop; y++) {
-      var r2 = g[y];
-      var lo = -1, hi = -1;
-      for (x = 0; x < w; x++) if (FRAMES.solid(r2[x])) { if (lo < 0) lo = x; hi = x; }
-      if (lo < 0) continue;
-      // squeeze: drop the outer pixel on each side
-      if (hi - lo > 6) { r2[lo] = "."; r2[hi] = "."; }
-    }
-    // 3. the feet point forward (left)
-    for (y = R.legTop; y < n; y++) {
-      var r3 = g[y];
-      for (x = 1; x < w; x++) if (FRAMES.solid(r3[x]) && !FRAMES.solid(r3[x - 1]) && y === n - 1) { r3[x - 1] = r3[x]; break; }
-    }
+    var ny = R.face - 3;                                          // the nose sticks out at the front
+    for (x = 0; x < w; x++) if (FRAMES.solid(g[ny][x])) { if (x > 0 && !FRAMES.solid(g[ny][x - 1])) g[ny][x - 1] = R.skin; break; }
+    FRAMES.plain(R, g);
     return g;
   },
-  // turned half-way towards you or away from you: the side picture's face, the front picture's body
+  // turned half-way: the face slid to the front side, the clothes as they are
   diagonal: function (R, away) {
-    var s = FRAMES.side(R), f = away ? FRAMES.back(R) : R.g;
-    var g = FRAMES.copy(f), w = R.w, y, x;
-    for (y = 0; y < R.face; y++) {
-      for (x = 0; x < Math.floor(w * 0.6); x++) {
-        var c = s[y][x];
-        if (!away && FRAMES.solid(c) && c !== R.hair && y >= 2) g[y][x] = c;
-      }
-    }
-    if (!away) {
-      // the face sits to the left: the right cheek becomes hair
-      for (y = 2; y < R.face - 1; y++) for (x = w - 5; x < w - 2; x++) if (FRAMES.solid(g[y][x]) && g[y][x] !== "k") g[y][x] = R.hair;
-    } else {
-      // an ear of skin on the left
-      var ey = Math.max(2, R.face - 4);
-      for (x = 2; x < 5; x++) if (FRAMES.solid(g[ey][x]) && g[ey][x] === R.hair) { g[ey][x] = R.skin; break; }
-    }
+    if (away) return FRAMES.back(R);
+    var g = FRAMES.copy(R.g);
+    FRAMES.turnFace(R, g, 1, false);
     return g;
   },
 
   /* ---------------------------------------------------------------- the parts */
-  upper: function (R) { return [0, 0, R.w - 1, R.legTop - 1]; },
   // the arms are the outer 3 columns of the body rows
-  arms: function (R, g, side) {
-    var rows = [R.face, R.legTop - 1];
+  armBox: function (R, side) {
     var cols = side < 0 ? [0, 2] : [R.w - 3, R.w - 1];
-    return [cols[0], rows[0], cols[1], rows[1]];
+    return [cols[0], R.face, cols[1], R.legTop - 1];
   },
   // the legs, left and right halves
   legsBox: function (R, side) {
     var mid = Math.floor(R.mid);
     return side < 0 ? [0, R.legTop, mid - 1, R.n - 1] : [mid, R.legTop, R.w - 1, R.n - 1];
   },
-  go: function (g, box, dx, dy) { if (dx || dy) FRAMES.move(g, box[0], box[1], box[2], box[3], dx, dy); },
+  // an arm lifted or swung: it is painted only where there is nothing yet (beside the head, never over the face)
+  arm: function (g, box, dx, dy) {
+    var h = g.length, w = g[0].length, cells = [], x, y;
+    for (y = box[1]; y <= box[3]; y++) for (x = box[0]; x <= box[2]; x++) if (FRAMES.solid(g[y][x])) { cells.push([x, y, g[y][x]]); g[y][x] = "."; }
+    var keep = [];
+    cells.forEach(function (c) {
+      var nx = c[0] + dx, ny = c[1] + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h && !FRAMES.solid(g[ny][nx])) g[ny][nx] = c[2];
+      else if (dx === 0 && dy === 0) g[c[1]][c[0]] = c[2];
+    });
+  },
 
-  // a copy of the base picture with parts moved: p = { body: [dx,dy] (everything above the legs), head: [dx,dy] (only the head),
-  //   al: [dx,dy] (the left arm), ar: ..., ll: [dx,dy] (left leg), lr: ..., all: [dx,dy] (the whole picture) }
+  // a copy of the base picture with parts moved: p = { ll, lr: [dx,dy] the legs, al, ar: [dx,dy] the arms,
+  //   body: [dx,dy] head, chest and arms together, all: [dx,dy] everything, flash: true (white) }
   pose: function (R, base, p) {
-    var g = FRAMES.copy(base), b;
-    if (p.ll) FRAMES.go(g, FRAMES.legsBox(R, -1), p.ll[0], p.ll[1]);
-    if (p.lr) FRAMES.go(g, FRAMES.legsBox(R, 1), p.lr[0], p.lr[1]);
-    if (p.al) FRAMES.go(g, FRAMES.arms(R, g, -1), p.al[0], p.al[1]);
-    if (p.ar) FRAMES.go(g, FRAMES.arms(R, g, 1), p.ar[0], p.ar[1]);
-    if (p.head) FRAMES.go(g, [0, 0, R.w - 1, R.face - 1], p.head[0], p.head[1]);
-    if (p.body) { b = FRAMES.upper(R); FRAMES.go(g, [b[0], R.face, b[2], b[3]], p.body[0], p.body[1]); FRAMES.go(g, [0, 0, R.w - 1, R.face - 1], p.body[0], p.body[1]); }
-    if (p.all) FRAMES.go(g, [0, 0, R.w - 1, R.n - 1], p.all[0], p.all[1]);
+    var g = FRAMES.copy(base), x, y;
+    if (p.ll) FRAMES.move(g, FRAMES.legsBox(R, -1)[0], R.legTop, FRAMES.legsBox(R, -1)[2], R.n - 1, p.ll[0], p.ll[1]);
+    if (p.lr) FRAMES.move(g, FRAMES.legsBox(R, 1)[0], R.legTop, FRAMES.legsBox(R, 1)[2], R.n - 1, p.lr[0], p.lr[1]);
+    if (p.al) FRAMES.arm(g, FRAMES.armBox(R, -1), p.al[0], p.al[1]);
+    if (p.ar) FRAMES.arm(g, FRAMES.armBox(R, 1), p.ar[0], p.ar[1]);
+    if (p.body) {
+      var top = FRAMES.copy(g);
+      FRAMES.move(g, 0, 0, R.w - 1, R.legTop - 1, p.body[0], p.body[1]);
+      if (p.body[1] < 0) {                                       // the belt stretches down so the body stays on the legs
+        for (x = 0; x < R.w; x++) for (y = R.legTop + p.body[1]; y < R.legTop; y++) if (!FRAMES.solid(g[y][x]) && FRAMES.solid(top[R.legTop - 1][x])) g[y][x] = top[R.legTop - 1][x];
+      }
+    }
+    if (p.all) FRAMES.move(g, 0, 0, R.w - 1, R.n - 1, p.all[0], p.all[1]);
     if (p.flash) {
-      for (var y = 0; y < g.length; y++) for (var x = 0; x < g[y].length; x++) if (FRAMES.solid(g[y][x])) g[y][x] = "w";
+      for (y = 0; y < g.length; y++) for (x = 0; x < g[y].length; x++) if (FRAMES.solid(g[y][x]) && g[y][x] !== "k") g[y][x] = "w";
     }
     return g;
   },
-  // lying down: the picture turned a quarter, feet to the right
-  lie: function (R, base, flat) {
-    var h = R.n, w = R.w, out = FRAMES.blank(h, w), y, x;
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) out[x][h - 1 - y] = base[y][x];        // a quarter turn
-    var g = FRAMES.blank(w, h);
-    for (y = 0; y < w; y++) for (x = 0; x < h; x++) {
-      var nx = Math.floor(x * (w / h)), ny = h - w + y;                                    // put it back into the same size, on the floor
-      if (ny >= 0 && ny < h && nx < w) g[ny][nx] = out[y][x];
+  // lying down: the picture turned a quarter (head to the left, feet to the right), same size, on the floor
+  lie: function (R, base, up) {
+    var n = R.n, w = R.w, cw = Math.max(n, w), g = FRAMES.blank(cw, n), y, x;
+    for (y = 0; y < n; y++) for (x = 0; x < w; x++) {
+      var c = base[y][x];
+      if (FRAMES.solid(c)) { var ny = n - w + x - (up ? 1 : 0); if (ny >= 0) g[ny][y] = c; }
     }
-    if (flat) FRAMES.move(g, 0, 0, w - 1, h - 1, 1, 0);
     return g;
   },
 
   /* ---------------------------------------------------------------- every picture of an action */
   // returns a list of tables. view: "front" (d, u), "side" (l and the half-turns)
   action: function (R, base, name, view) {
-    var side = view === "side", out = [];
+    var side = view === "side", out = [], s = side ? 1 : 0;
     var P = function (p) { out.push(FRAMES.pose(R, base, p)); };
-    var spread = side ? 1 : 0;
     switch (name) {
       case "idle":
-        P({}); P({ body: [0, 1], head: [0, 0] }); P({ all: [0, 0] });
+        P({}); P({ body: [0, 1] });
         out[2] = FRAMES.blinkTable(R, base);
         break;
       case "idle2":                          // weight on one foot, one shoulder down, then a glance
-        P({ body: [side ? -1 : 1, 0], al: [0, 1] });
-        P({ body: [side ? -1 : 1, 0], al: [0, 1], head: [side ? -1 : 0, 0] });
+        P({ al: [0, 1] });
+        P({ al: [0, 1], body: [side ? -1 : 1, 0] });
         P({ ar: [0, -1] });
         break;
       case "walk":
         if (side) {
-          P({ ll: [-1, 0], lr: [1, -1], al: [0, -1], ar: [0, 1] });
-          P({ body: [0, -1], ll: [0, 0], lr: [0, 0] });
-          P({ ll: [1, -1], lr: [-1, 0], al: [0, 1], ar: [0, -1] });
-          P({ body: [0, -1] });
+          P({ ll: [-1, 0], lr: [1, -1], al: [0, 1], ar: [0, -1] });
+          P({ body: [0, 1] });
+          P({ ll: [1, -1], lr: [-1, 0], al: [0, -1], ar: [0, 1] });
+          P({ body: [0, 1] });
         } else {
           P({ ll: [0, -1], al: [0, 1], ar: [0, -1] });
-          P({ body: [0, -1] });
+          P({ body: [0, 1], ll: [-1, 0], lr: [1, 0] });
           P({ lr: [0, -1], al: [0, -1], ar: [0, 1] });
-          P({ body: [0, -1] });
+          P({ body: [0, 1], ll: [-1, 0], lr: [1, 0] });
         }
         break;
       case "run":
         if (side) {
-          P({ body: [-1, 1], ll: [-2, 0], lr: [2, -2], al: [0, -2], ar: [0, 2] });
-          P({ body: [-1, -1], ll: [0, -1], lr: [0, -1] });
-          P({ body: [-1, 1], ll: [2, -2], lr: [-2, 0], al: [0, 2], ar: [0, -2] });
-          P({ body: [-1, -1], ll: [0, -1], lr: [0, -1] });
+          P({ body: [-1, 1], ll: [-2, 0], lr: [2, -1], al: [0, 2], ar: [0, -2] });
+          P({ body: [-1, 0], ll: [0, -1], lr: [0, -1] });
+          P({ body: [-1, 1], ll: [2, -1], lr: [-2, 0], al: [0, -2], ar: [0, 2] });
+          P({ body: [-1, 0], ll: [0, -1], lr: [0, -1] });
         } else {
-          P({ body: [0, 1], ll: [0, -2], al: [0, 2], ar: [0, -2] });
-          P({ body: [0, -1] });
-          P({ body: [0, 1], lr: [0, -2], al: [0, -2], ar: [0, 2] });
-          P({ body: [0, -1] });
+          P({ body: [0, 1], ll: [0, -1], al: [0, 2], ar: [0, -2] });
+          P({ ll: [-1, -1], lr: [1, -1] });
+          P({ body: [0, 1], lr: [0, -1], al: [0, -2], ar: [0, 2] });
+          P({ ll: [-1, -1], lr: [1, -1] });
         }
         break;
       case "attack":                         // wind up, strike, recover
-        P({ body: [side ? 1 : 0, 0], al: [0, -3], ar: [0, -1], head: [0, 0] });
-        P({ body: [side ? -1 : 0, 1], al: [side ? -2 : 0, 1], ar: [0, 1], head: [0, 0] });
-        P({ body: [0, 0], al: [0, 0] });
+        P({ body: [s, 0], ar: [0, -2] });
+        P({ body: [-s, 1], al: [side ? -2 : 0, -1], ar: [0, 1] });
+        P({});
         break;
       case "attack2":                        // overhead: both arms up, then down hard
-        P({ al: [0, -4], ar: [0, -4], body: [0, 0] });
-        P({ al: [0, -5], ar: [0, -5], body: [0, -1], ll: [0, 0], lr: [0, 0] });
-        P({ al: [0, 2], ar: [0, 2], body: [0, 2], head: [0, 1] });
+        P({ al: [0, -3], ar: [0, -3] });
+        P({ al: [0, -5], ar: [0, -5], body: [0, -1] });
+        P({ body: [0, 1] });
         break;
       case "attack3":                        // a kick
-        P({ body: [side ? 1 : 0, 0], lr: [side ? 1 : 0, 0], ll: [0, 0] });
-        P({ body: [side ? 1 : 0, 0], ll: [side ? -2 : -1, -2], al: [0, -1], ar: [0, 1] });
-        P({ body: [0, 0], ll: [side ? -1 : 0, -1] });
+        P({ body: [s, 0] });
+        P({ body: [s, 0], ll: [side ? -2 : -1, -1], al: [0, -1], ar: [0, 1] });
+        P({ ll: [side ? -1 : 0, -1] });
         break;
       case "cast":                           // hands up
         P({ al: [0, -2], ar: [0, -2], body: [0, 1] });
-        P({ al: [0, -4], ar: [0, -4], body: [0, -1] });
-        P({ al: [0, -3], ar: [0, -3], body: [0, 0] });
+        P({ al: [0, -4], ar: [0, -4] });
+        P({ al: [0, -3], ar: [0, -3] });
         break;
       case "cast2":                          // arms out to the sides, shaking
-        P({ al: [-1, -1], ar: [1, -1], body: [0, 1] });
-        P({ al: [-1, -2], ar: [1, -2], body: [0, 0], head: [0, -1] });
+        P({ al: [-1, -1], ar: [1, -1] });
+        P({ al: [-1, -2], ar: [1, -2] });
         P({ al: [-1, -2], ar: [1, -2], body: [1, 0] });
         break;
       case "hit":
-        P({ body: [side ? 1 : 0, 1], head: [side ? 1 : 0, 1], al: [0, 1], ar: [0, 1] });
-        P({ body: [0, 0], flash: true });
+        P({ body: [s, 1] });
+        P({ flash: true });
         break;
       case "hit2":                           // thrown back
-        P({ body: [side ? 2 : 0, 0], head: [side ? 1 : 0, 0], al: [0, -3], ar: [0, -3], ll: [1, -1], lr: [1, -1] });
-        P({ all: [0, -1], al: [0, -2], ar: [0, -2], flash: true });
+        P({ body: [side ? 2 : 0, 0], al: [0, -2], ar: [0, -2], ll: [1, 0], lr: [1, 0] });
+        P({ body: [side ? 2 : 0, 0], al: [0, -2], ar: [0, -2], flash: true });
         break;
       case "victory":                        // jump with both arms up
-        P({ body: [0, 1], ll: [0, 0], lr: [0, 0] });
+        P({ body: [0, 1] });
         P({ all: [0, -2], al: [0, -3], ar: [0, -3] });
-        P({ all: [0, 0], al: [0, -2], ar: [0, -2], body: [0, 1] });
+        P({ al: [0, -2], ar: [0, -2] });
         break;
       case "victory2":                       // a fist in the air, a little hop
-        P({ ar: [0, -4], body: [0, 0] });
+        P({ ar: [0, -4] });
         P({ all: [0, -1], ar: [0, -5] });
         P({ ar: [0, -4], al: [0, 1] });
         break;
       case "ko":
-        out.push(FRAMES.lie(R, base, false)); out.push(FRAMES.lie(R, base, true));
+        out.push(FRAMES.lie(R, base, true)); out.push(FRAMES.lie(R, base, false));
         break;
     }
     return out;
@@ -348,7 +331,7 @@ const FRAMES = {
         var list = FRAMES.action(R, base, name, view);
         list.forEach(function (g, i) {
           var k = FRAMES.key(key, dir, name, i);
-          if (!scene.textures.exists(k)) scene.textures.addCanvas(k, FRAMES.canvas(g, R.w, R.n));
+          if (!scene.textures.exists(k)) scene.textures.addCanvas(k, FRAMES.canvas(g, g[0].length, R.n));
         });
       });
     });
