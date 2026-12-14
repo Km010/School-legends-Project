@@ -112,7 +112,8 @@ CLASSROOM.draw = function (scene, opt) {
     g.fillStyle(0xb9c1ca, 1); g.fillRect(503 + DX, 112, 40, 1); g.fillRect(503 + DX, 124, 40, 1); g.fillRect(503 + DX, 136, 40, 1);
     g.fillStyle(0x3a3a4a, 1);
     for (var d = 0; d < 6; d++) g.fillCircle(509 + DX + d * 6, 118, 2);
-    T(523 + DX, 104, "GROUP 5", 5, "#2a2a44");
+    var group = T(523 + DX, 104, "GROUP 5", 5, "#2a2a44");
+    if (LANG.th) group.setScale(Math.min(1, 42 / group.width));   // the bigger Thai-mode font must still fit the chart
     // hand-painted "RADIOWAVE" poster: blue sky, white clouds, green hill, a red lattice tower with a red sign
     var px = 600 + DW, py = 99, pw = 76, ph = 50;
     g.fillStyle(0xf4f1e8, 1); g.fillRect(px - 2, py - 2, pw + 4, ph + 4);            // paper edge
@@ -143,7 +144,8 @@ CLASSROOM.draw = function (scene, opt) {
     g.fillStyle(0xd9342f, 1); g.fillRect(cx - 1, top - 5, 2, 6); g.fillCircle(cx, top - 6, 2);   // antenna
     g.fillStyle(0xd9342f, 1); g.fillRect(cx - 28, py + 4, 56, 9);                     // sign
     g.fillStyle(0xffffff, 1); g.fillRect(cx - 28, py + 4, 56, 1); g.fillRect(cx - 28, py + 12, 56, 1);
-    T(cx, py + 8.5, "RADIOWAVE", 6, "#ffffff");
+    var wave = T(cx, py + 8.5, "RADIOWAVE", 6, "#ffffff");
+    if (LANG.th) wave.setScale(Math.min(1, 54 / wave.width));     // ...and the red sign
   }
   CLASSROOM.light(scene);          // sunbeams, lamps, fans, dust, vignette (below)
 };

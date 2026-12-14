@@ -93,6 +93,7 @@ const CAMPUS = {
       var name = b.lab && b.short.length * fs >= w - 2 ? "B9" : b.short;
       if ((opts.labels || opts.shortLabels) && name && name.length * fs < w - 2) {
         var label = UI.text(scene, x + w / 2, y + h / 2, name, fs, "#2a2a44", { raw: true }).setOrigin(0.5).setDepth(depth + 1);
+        if (LANG.th && label.width > w - 2) label.setScale((w - 2) / label.width);   // the Thai-mode font is wider
         out.push(label);
       }
     });

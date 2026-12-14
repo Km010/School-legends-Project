@@ -135,6 +135,11 @@ class MapScene extends Phaser.Scene {
       var line = [];
       for (var j = 60; j >= 1; j--) line.push({ x: Phaser.Math.Clamp(x + d[0] * j, b.x1, b.x2), y: Phaser.Math.Clamp(y + d[1] * j, b.y1, b.y2) });
       if (line.some(function (q) { return this.blocked(q.x, q.y); }, this)) return false;
+      // near the edge of a map the line gets squashed: skip it if two friends would stand on each other
+      for (var k = 11; k <= 33; k += 11) {
+        var u = line[60 - k], w = line[60 - k - 11];
+        if (Math.abs(u.x - w.x) <= 24 && Math.abs(u.y - w.y) <= 14) return false;
+      }
       seed = line;
       return true;
     }, this);
@@ -278,7 +283,8 @@ class MapScene extends Phaser.Scene {
         var ox = a.x, oy = a.y;
         if (!self.blocked(nx, a.y)) a.x = nx;
         if (!self.blocked(a.x, ny)) a.y = ny;
-        f.stuck = (a.x === ox && a.y === oy) ? (f.stuck || 0) + delta : 0;
+        // creeping along a wall counts as stuck too, not only standing dead still (else they jog on the spot)
+        f.stuck = Math.abs(a.x - ox) + Math.abs(a.y - oy) > step * 0.25 ? 0 : (f.stuck || 0) + delta;
         if (f.stuck > 700 || d > 700) { a.x = t.x; a.y = t.y; f.stuck = 0; }
         if (Math.abs(dx) > 0.5) a.img.setFlipX(dx < 0);
         f.walkT += delta / 1000;
