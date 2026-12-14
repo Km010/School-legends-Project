@@ -71,7 +71,12 @@ const FRAMES = {
   // away from you: the face turns into hair
   back: function (R) {
     var g = FRAMES.copy(R.g), w = R.w, y, x;
-    for (y = 2; y < R.face; y++) for (x = 0; x < w; x++) {
+    // the hair's own width (the widest hair row near the top): the face inside it turns into hair, ears and anything
+    // sticking out beyond it stay as they are
+    var lo = w, hi = -1;
+    for (y = 0; y < Math.min(4, R.face); y++) for (x = 0; x < w; x++) if (g[y][x] === R.hair || g[y][x] === "H") { if (x < lo) lo = x; if (x > hi) hi = x; }
+    if (hi < 0) { lo = 0; hi = w - 1; }
+    for (y = 2; y < R.face - 1; y++) for (x = lo; x <= hi; x++) {
       var c = g[y][x];
       if (FRAMES.solid(c) && c !== R.hair && c !== "H") g[y][x] = R.hair;
     }
