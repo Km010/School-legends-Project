@@ -30,6 +30,7 @@ const GFX = {
     dust: [0, 0, 1, 1, 1],            // dust kicked up by friends
     textRes: [1, 1, 2, 2, 3],         // how sharp the letters are drawn (memory!)
     ambient: [0, 1, 2, 3, 4],         // title screen and others: stars, beams, sparks
+    frames: [1, 1, 1, 1, 1],          // extra pictures for walking, running and standing (see frames.js)
     bake: [1, 1, 1, 1, 1]             // still Graphics are painted once into a picture (see GFX.bake)
   },
 

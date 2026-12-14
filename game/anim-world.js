@@ -36,6 +36,33 @@
     });
   }
 
+  // Which picture (frames.js): the direction you walk in, a step of the walk cycle, a blink or a change of stance when standing.
+  function frame(s, a, w, walking, run, dx, dy, dt, moved) {
+    if (!GFX.p.frames || !a.img || !a.img.active || !ART.sprites[a.key] || !ART.sprites[a.key].face) return;
+    if (!FRAMES.ensure(s, a.key)) return;
+    if (moved) {                                       // which way: smoothed, so a single sideways nudge does not turn them round
+      w.vx = (w.vx || 0) * 0.6 + dx * 0.4; w.vy = (w.vy || 0) * 0.6 + dy * 0.4;
+      w.fd = FRAMES.dir8(w.vx, w.vy);
+    }
+    var fd = w.fd || (w.fd = { d: "d", flip: false });
+    var name, n;
+    if (walking) {
+      var act = run ? "run" : "walk";
+      n = Math.floor(w.walkT * 12 / Math.PI) % 4;
+      name = FRAMES.name(s, a.key, fd.d, act, n);
+      w.idleMs = 0; w.stance = 0;
+    } else {
+      w.idleMs = (w.idleMs || 0) + dt;
+      var blink = (w.idleMs % 3400) > 3250;                 // eyes shut for a moment, every few seconds
+      if (w.idleMs > 5200 && !w.stance && Math.random() < 0.004) { w.stance = 1; w.stanceMs = 1400 + Math.random() * 900; }
+      if (w.stance) { w.stanceMs -= dt; if (w.stanceMs <= 0) w.stance = 0; }
+      if (w.stance) name = FRAMES.name(s, a.key, fd.d, "idle2", Math.floor(w.stanceMs / 450) % 3);
+      else name = FRAMES.name(s, a.key, fd.d, "idle", blink ? 2 : (Math.sin(w.clock / 520) > 0.6 ? 1 : 0));
+    }
+    if (name && a.img.texture.key !== name) a.img.setTexture(name);
+    if (name) a.img.setFlipX(fd.flip);
+  }
+
   // squash, stretch, lean and dust for someone who walks (you, or a friend behind you)
   function pose(s, a, walkT, dt, holdMs, dusty) {
     var w = walker(a, walkT);
@@ -95,6 +122,7 @@
     a.img.setScale(a.scale * sx, a.scale * sy);
     a.img.angle = w.lean;
     a.shadow.setScale(shade);
+    frame(s, a, w, walking, !!s.running, dx, dy, dt, moved);
     return w;
   }
 
