@@ -17,7 +17,7 @@ UI.text = function (scene, x, y, str, size, color, extra) {
     fontFamily: UI.FONT,
     fontSize: UI.size(size || 12) + "px",
     color: color || "#ffffff",
-    resolution: 2
+    resolution: GFX.p.textRes
   }, extra || {});
   var raw = opt.raw;
   delete opt.raw;
@@ -268,6 +268,7 @@ UI.settingsItems = function (full, beforeLeaving) {
   items.push({ id: "music", label: "MUSIC: " + ["OFF", "QUIET", "ON"][s.music] });
   items.push({ id: "sfx", label: "SOUND EFFECTS: " + (s.sfx ? "ON" : "OFF") });
   items.push({ id: "voice", label: "FRIEND VOICES: " + (s.voice ? "ON" : "OFF") });
+  items.push({ id: "gfx", label: "GRAPHICS: " + GFX.NAMES[GFX.q] + (GFX.auto ? " (AUTO)" : "") });
   if (full) items.push({ id: "studio", label: "RECORD FRIEND VOICES..." });
   items.forEach(function (it) { it.act = function () { UI.changeSetting(it.id, beforeLeaving); }; });
   return items;
@@ -290,6 +291,9 @@ UI.changeSetting = function (id, beforeLeaving) {
     SND.setVolume();
   } else if (id === "sfx") {
     SETTINGS.set("sfx", !s.sfx);
+    SND.sfx("ok");
+  } else if (id === "gfx") {
+    GFX.next();                                        // shows on the next screen you walk into
     SND.sfx("ok");
   } else if (id === "voice") {
     SETTINGS.set("voice", !s.voice);

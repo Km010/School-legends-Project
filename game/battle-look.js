@@ -65,7 +65,7 @@ const BATTLEFX = {
       fx.motes.push({ o: m, x: m.x, y: m.y, sp: 2 + R() * 4, ph: R() * 6 });
     }
     s.add.rectangle(W / 2, 300, W, 600, th.grade, th.gradeA).setBlendMode(ADD).setDepth(87);
-    s.add.image(W / 2, 300, "vw_vig").setDisplaySize(W, 600).setDepth(88);
+    if (GFX.p.finish) s.add.image(W / 2, 300, "vw_vig").setDisplaySize(W, 600).setDepth(88);
 
     s.events.on("update", BATTLEFX.tick, s);
     s.events.once("shutdown", function () { s.events.off("update", BATTLEFX.tick, s); });
@@ -234,5 +234,5 @@ const BATTLEFX = {
 // every fight draws its old backdrop first, then this goes on top
 (function () {
   var drawOld = BattleScene.prototype.drawBackdrop;
-  BattleScene.prototype.drawBackdrop = function () { drawOld.call(this); BATTLEFX.build(this); };
+  BattleScene.prototype.drawBackdrop = function () { drawOld.call(this); if (GFX.p.looks) BATTLEFX.build(this); };
 })();

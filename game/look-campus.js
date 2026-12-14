@@ -62,6 +62,17 @@
       g.addColorStop(0.62, "rgba(70,50,140,0)"); g.addColorStop(1, "rgba(70,40,130,0.1)");
       c.fillStyle = g; c.fillRect(0, 0, w, h);
     });
+    // the colour grade and the vignette in ONE full-screen layer (two layers cost twice the fill on a slow graphics card)
+    if (!s.textures.exists("lc_finish")) {
+      var fin = document.createElement("canvas"); fin.width = 256; fin.height = 144;
+      var fc = fin.getContext("2d");
+      fc.drawImage(s.textures.get("lc_grade").getSourceImage(), 0, 0, 256, 144);
+      fc.globalAlpha = 0.6;
+      fc.drawImage(s.textures.get("vw_vig").getSourceImage(), 0, 0, 256, 144);
+      s.textures.addCanvas("lc_finish", fin);
+      var fm = s.textures.get("lc_finish");
+      if (fm.setFilter && Phaser.Textures && Phaser.Textures.FilterMode) fm.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
     add("lc_wave", 64, 8, true, function (c) {
       c.save(); c.scale(1, 8 / 64); blob(c, 32, 32, 32, "255,255,255", 1); c.restore();
     });
@@ -109,7 +120,9 @@
 
     // something that stands still on the map: hidden while the camera is elsewhere
     var keep = function (o, x, y, w, h) { st.cull.push({ o: o, x: x, y: y, w: w, h: h }); return o; };
+    var stub = { visible: false };                                       // LOW and POTATO: no window, door and stall lights
     var light = function (x, y, tint, wide, high, a, depth) {
+      if (!GFX.p.glows) return stub;
       var im = s.add.image(x, y, "vw_glow").setBlendMode(ADD).setTint(tint).setDisplaySize(wide, high).setAlpha(a).setDepth(depth);
       return keep(im, x - wide / 2, y - high / 2, wide, high);
     };
@@ -117,9 +130,11 @@
 
     CAMPUS.TREES.forEach(function (p, i) {
       var x = T.X(p[0]), y = T.Y(p[1]) + 20, r = 28 + (i % 3) * 5;       // the same numbers as CAMPUS.drawTrees
-      var sh = s.add.image(x - 6, y - 2, "lc_shadow").setOrigin(0.12, 0.5).setDisplaySize(r * 4.6, r * 1.3).setAlpha(0.75).setDepth(0.6);
-      sh.rotation = 0.42;
-      keep(sh, x - 40, y - 40, r * 5 + 40, r * 3 + 40);
+      if (GFX.p.shadows) {                                              // POTATO: no tree shadows
+        var sh = s.add.image(x - 6, y - 2, "lc_shadow").setOrigin(0.12, 0.5).setDisplaySize(r * 4.6, r * 1.3).setAlpha(0.75).setDepth(0.6);
+        sh.rotation = 0.42;
+        keep(sh, x - 40, y - 40, r * 5 + 40, r * 3 + 40);
+      }
       var lit = s.add.image(x - r * 0.08, y - 62, "lc_canopy").setScale(r / 20).setAlpha(0.8).setDepth(y + 0.1);
       keep(lit, x - 60, y - 110, 120, 120);
       st.canopy.push({ o: lit, x: lit.x, y: lit.y, ph: i * 1.7 });
@@ -131,7 +146,7 @@
       var x = T.X(b.x), y = T.Y(b.y), w = b.w * S, h = b.h * S;
       var dx = T.X(b.door[0]), dy = T.Y(b.door[1]);
 
-      if (!b.open) {                                                    // the long shadow of the low sun
+      if (!b.open && GFX.p.shadows) {                                   // the long shadow of the low sun
         var sg = s.add.graphics().setDepth(0.5);
         sg.fillStyle(0x1a1248, 0.17);
         var round = b.id === "pool" ? 60 : (b.kind === "blue" ? Math.min(w, h) * 0.3 : 0);     // as in drawPool / drawDome
@@ -152,7 +167,7 @@
         pulse(light(front ? x + 53 : x + 26, front ? y + h - 29 : y + h - 48, 0xffc070, 110, 80, 0.09, 1.25), 0.09, 0.02, 1.7);
         light(x + w / 2, y + 60, 0xff8fc0, w * 1.2, 90, 0.06, 1.25);
       } else if (b.kind === "blue") {
-        for (var k = 0; k < (low ? 2 : 4); k++) glint(s, st, keep, { x: x + 40, y: y + 40, w: w - 80, h: h * 0.4 }, 1.6, 0.8);
+        for (var k = 0; k < Math.max(0, Math.round(GFX.p.water / 3)); k++) glint(s, st, keep, { x: x + 40, y: y + 40, w: w - 80, h: h * 0.4 }, 1.6, 0.8);
       } else if (!b.toilet) {
         windows(s, keep, light, b, x, y, w, h, dx, dy, pick);
       }
@@ -216,13 +231,14 @@
     st.pool = { x: water.x, y: water.y, w: water.w, h: water.h };
     light(water.x + water.w * 0.3, water.y + water.h * 0.2, 0xffd890, water.w * 0.85, water.h * 0.36, 0.08, 1.4);
     var i;
-    for (i = 0; i < (FX.low ? 5 : 12); i++) {
-      var wx = water.x + rand(90, water.w - 90), wy = water.y + (i + 0.5) * water.h / (FX.low ? 5 : 12);
+    var rows = GFX.p.water;
+    for (i = 0; i < rows; i++) {
+      var wx = water.x + rand(90, water.w - 90), wy = water.y + (i + 0.5) * water.h / rows;
       var im = s.add.image(wx, wy, "lc_wave").setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(rand(70, 110), 9).setAlpha(0.1).setDepth(1.5);
       keep(im, water.x, water.y, water.w, water.h);
       st.waves.push({ o: im, x: wx, ph: rand(0, 6), sp: rand(0.5, 1.1) });
     }
-    for (i = 0; i < (FX.low ? 8 : 20); i++) glint(s, st, keep, water, rand(1.4, 2.6), 0.9);
+    for (i = 0; i < Math.round(GFX.p.water * 1.6); i++) glint(s, st, keep, water, rand(1.4, 2.6), 0.9);
   }
 
   function buildCanteen(st, light, pulse, x, y, w) {
@@ -250,23 +266,23 @@
   /* ---------------- things that move around the map ---------------- */
   function buildLife(s, st, low) {
     var i, w = st.world.w, h = st.world.h, ADD = Phaser.BlendModes.ADD;
-    var clouds = low ? 2 : 6;
+    var clouds = GFX.p.clouds;
     for (i = 0; i < clouds; i++) {
       var sc = rand(3.2, 4.4);
       var c = s.add.image(wrap(700 + i * w * 0.618, w), wrap(500 + i * h * 0.382, h), "lc_cloud")
         .setScale(sc).setAlpha(0.24).setDepth(3600).setFlipX(i % 2 === 1);
       st.clouds.push({ o: c, hw: 128 * sc, hh: 80 * sc, sp: rand(18, 30) });
     }
-    for (i = 0; i < (low ? 2 : 3); i++) {
+    for (i = 0; i < GFX.p.birds; i++) {
       var sh = s.add.image(0, 0, "lc_shadow").setDisplaySize(34, 13).setAlpha(0.55).setDepth(3599).setVisible(false);
       var bd = s.add.image(0, 0, "lc_bird0").setScale(3).setDepth(3700).setVisible(false);
       st.birds.push({ o: bd, sh: sh, on: false, x: 0, y: 0, vx: 0, vy: 0, age: 0, life: 0, ph: i * 1.3 });
     }
-    for (i = 0; i < (low ? 2 : 6); i++) {
+    for (i = 0; i < GFX.p.flies; i++) {
       var f = s.add.image(0, 0, "lc_bfly").setScale(2).setTint(WINGS[i % WINGS.length]);
       st.flies.push({ o: f, ax: -9999, ay: -9999, a: 0, ph: rand(0, 6), ph2: rand(0, 6) });
     }
-    for (i = 0; i < (low ? 10 : 26); i++) {
+    for (i = 0; i < GFX.p.pollen; i++) {
       var d = s.add.image(0, 0, "vw_glow").setBlendMode(ADD).setTint(0xffd890).setScale(rand(0.045, 0.1)).setDepth(3900);
       st.pollen.push({ o: d, x: rand(0, 3000), y: rand(0, 3000), vx: rand(7, 20), vy: rand(-9, -2), ph: rand(0, 6) });
     }
@@ -274,15 +290,15 @@
 
   /* ---------------- the light that stays with the view ---------------- */
   function buildView(s, st, low) {
-    var ADD = Phaser.BlendModes.ADD;
-    st.sun = s.add.image(0, 0, "lc_sun").setBlendMode(ADD).setTint(0xffa848).setAlpha(0.065).setDepth(3945);
-    for (var i = 0; i < (low ? 0 : 4); i++) {                             // phones go without the shafts
+    var ADD = Phaser.BlendModes.ADD, P = GFX.p;
+    st.sun = P.sun ? s.add.image(0, 0, "lc_sun").setBlendMode(ADD).setTint(0xffa848).setAlpha(0.065).setDepth(3945) : null;
+    var ws = [150, 80, 190, 100, 130, 110];
+    for (var i = 0; i < P.shafts; i++) {                                  // LOW and POTATO go without the shafts
       var im = s.add.image(0, 0, "lc_shaft").setOrigin(0.5, 0).setBlendMode(ADD).setTint(0xffcc80).setDepth(3950);
       im.rotation = -0.62;
-      st.shafts.push({ o: im, u: i / 4 + rand(0, 0.08), w: [150, 80, 190, 100][i], ph: i * 1.9 });
+      st.shafts.push({ o: im, u: i / P.shafts + rand(0, 0.08), w: ws[i % ws.length], ph: i * 1.9 });
     }
-    st.grade = low ? null : s.add.image(0, 0, "lc_grade").setDepth(3940);   // phones: one full-screen layer less
-    st.vig = s.add.image(0, 0, "vw_vig").setAlpha(0.6).setDepth(3970);
+    st.vig = P.finish ? s.add.image(0, 0, "lc_finish").setDepth(3970) : null;     // grade + vignette, one layer
   }
 
   /* ---------------- every frame ---------------- */
@@ -311,9 +327,8 @@
     for (i = 0; i < st.cull.length; i++) { var c = st.cull[i]; c.o.visible = seen(v, c.x, c.y, c.w, c.h); }
 
     // the light that stays with the view (a hair bigger than it, so no edge ever shows)
-    st.vig.setPosition(v.mx, v.my).setDisplaySize(v.w * 1.03, v.h * 1.03);
-    if (st.grade) st.grade.setPosition(v.mx, v.my).setDisplaySize(v.w * 1.03, v.h * 1.03);
-    st.sun.setPosition(v.x1 + v.w * 0.05, v.y1 + v.h * 0.08).setDisplaySize(v.w * 1.1, v.h * 1.25).setAlpha(0.065 + 0.012 * Math.sin(t * 0.6));
+    if (st.vig) st.vig.setPosition(v.mx, v.my).setDisplaySize(v.w * 1.03, v.h * 1.03);
+    if (st.sun) st.sun.setPosition(v.x1 + v.w * 0.05, v.y1 + v.h * 0.08).setDisplaySize(v.w * 1.1, v.h * 1.25).setAlpha(0.065 + 0.012 * Math.sin(t * 0.6));
     var k = v.w / s.cameras.main.width;                                  // 1 at normal size
     for (i = 0; i < st.shafts.length; i++) {
       var sf = st.shafts[i];
@@ -358,7 +373,7 @@
   function ambient(s, st, dms, v) {
     st.leafT += dms; st.gustT -= dms;
     var gust = st.gustT <= 0;
-    if (gust || st.leafT > (FX.low ? 900 : 320)) {
+    if (GFX.p.leaves && (gust || st.leafT > 320 / GFX.p.leaves)) {
       st.leafT = 0;
       var near = [];
       for (var i = 0; i < st.trees.length; i++) if (seen(v, st.trees[i].x - 40, st.trees[i].y - 100, 80, 100)) near.push(st.trees[i]);
@@ -465,6 +480,7 @@
   var create = CampusScene.prototype.create;
   CampusScene.prototype.create = function () {
     var r = create.apply(this, arguments);
+    if (!GFX.p.looks) return r;        // POTATO: the plain map, no lights, shadows or life
     build(this);
     step(this, this.__look, 0);        // already in place while the screen fades in
     return r;

@@ -12,3 +12,5 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [BootScene, TitleScene, FlagScene, WorldScene, RoomScene, CorridorScene, Bldg9Scene, Bldg6Scene, ToiletScene, CampusScene, BattleScene]
 });
+
+GFX.watch(game);      // on AUTO graphics, the game steps down a level by itself if it keeps running slowly

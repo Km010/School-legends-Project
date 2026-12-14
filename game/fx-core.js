@@ -9,8 +9,8 @@
 //   FX.live(scene, fn)               fn(time, delta) every frame until the screen closes; returns a stop function
 
 const FX = {
-  // phones: half the particles, and the layers may skip their extras
-  low: !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches),
+  // LOW and POTATO (and phones): half the particles, and the layers skip their extras. GFX keeps this up to date.
+  low: GFX.q <= 1,
 
   tex: function (s) {
     CVIEW.tex(s);
@@ -54,21 +54,29 @@ const FX = {
   },
 
   step: function (st, time, dt) {
-    st.ticks.slice().forEach(function (fn) { fn(time, dt); });
-    st.parts = st.parts.filter(function (p) {
+    var i, n, p, k, f, d, parts = st.parts;
+    // the ticks list can change while it runs (a tick stops itself), so walk a copy that is reused, not made anew each frame
+    var ticks = st.run || (st.run = []);
+    ticks.length = st.ticks.length;
+    for (i = 0; i < ticks.length; i++) ticks[i] = st.ticks[i];
+    for (i = 0; i < ticks.length; i++) ticks[i](time, dt);
+    // particles: update, and close the gaps of the ones that ended, all in place
+    f = dt / 1000;
+    for (i = 0, n = 0; i < parts.length; i++) {
+      p = parts[i];
       p.t += dt;
-      var k = p.t / p.life;
-      if (k >= 1 || !p.o.active) { p.o.destroy(); return false; }
-      var f = dt / 1000;
-      if (p.drag) { var d = Math.max(0, 1 - p.drag * f); p.vx *= d; p.vy *= d; }
+      k = p.t / p.life;
+      if (k >= 1 || !p.o.active) { p.o.destroy(); continue; }
+      if (p.drag) { d = Math.max(0, 1 - p.drag * f); p.vx *= d; p.vy *= d; }
       p.vy += p.g * f;
       p.o.x += p.vx * f; p.o.y += p.vy * f;
       p.o.setScale(p.s0 + (p.s1 - p.s0) * k);
       p.o.setAlpha((p.a0 + (p.a1 - p.a0) * k) * (p.fadeIn ? Math.min(1, k / p.fadeIn) : 1));
       if (p.spin) p.o.angle += p.spin * f;
       else if (p.point) p.o.rotation = Math.atan2(p.vy, p.vx);
-      return true;
-    });
+      parts[n++] = p;
+    }
+    parts.length = n;
   },
 
   glow: function (s, x, y, o) {
@@ -89,8 +97,8 @@ const FX = {
     FX.tex(s);
     var st = FX.state(s);
     var n = o.n || 8;
-    if (FX.low) n = Math.ceil(n / 2);
-    var max = FX.low ? 110 : 260;
+    n = Math.ceil(n * GFX.p.parts);
+    var max = GFX.p.maxParts;
     var between = function (r, d) { r = r || d; return r[0] + Math.random() * (r[1] - r[0]); };
     var sc = o.scale || [1, 0.3], al = o.alpha || [1, 0], sp = o.spread || [0, 0];
     for (var i = 0; i < n && st.parts.length < max; i++) {

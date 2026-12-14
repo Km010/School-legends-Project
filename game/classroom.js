@@ -244,7 +244,7 @@ CLASSROOM.light = function (scene) {
   }
   // warm colour grade, and darker corners (above the room, below the dialogue and the HUD)
   scene.add.rectangle(W / 2, 300, W, 600, P.grade, P.gradeA).setBlendMode(ADD).setScrollFactor(0).setDepth(4290);
-  scene.add.image(W / 2, 300, "vw_vig").setDisplaySize(W, 600).setScrollFactor(0).setDepth(4300);
+  if (GFX.p.finish) scene.add.image(W / 2, 300, "vw_vig").setDisplaySize(W, 600).setScrollFactor(0).setDepth(4300);
 
   var bx = 305 + DX;
   var tick = function (time, delta) {

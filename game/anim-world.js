@@ -135,7 +135,7 @@
     for (i = 0; i < list.length; i++) {
       var f = list[i];
       a = f.a;
-      w = pose(this, a, f.walkT, dt, 90, !FX.low);    // phones: only the leader kicks up dust
+      w = pose(this, a, f.walkT, dt, 90, !!GFX.p.dust);    // phones: only the leader kicks up dust
 
       // standing around: look about, or hop (not while hidden on the same spot as you: no name tag then)
       if (w.stillMs > 1500 && !this.dlg && a.tag.visible) {

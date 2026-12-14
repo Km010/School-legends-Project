@@ -286,6 +286,11 @@ CorridorScene.prototype.drawView = function () {
     var m = this.add.image(R() * W, 430 + R() * 160, "vw_glow").setBlendMode(ADD).setTint(P.sun.glow).setScale(0.05 + R() * 0.07).setAlpha(0.5).setDepth(0);
     cv.motes.push({ o: m, x: m.x, y: m.y, sp: 3 + R() * 6, ph: R() * 6, y0: 430, y1: 598, a: 0.5 });
   }
+  // the sky, the land, the hedge and the shade never change: paint each once instead of on every frame
+  // (each picture is only as big as what it holds: a see-through full screen picture costs more than it saves)
+  GFX.bake(this, sk, { x: 0, y: top - 2, w: W + 20, h: hz - top + 6 + P.sun.r });
+  GFX.bake(this, g, { x: 0, y: hz - 130, w: W + 20, h: 600 - hz + 130 });
+  GFX.bake(this, fg, { x: -20, y: 570, w: W + 60, h: 30 });
 };
 
 /* ================================================================== the light inside the corridor */
@@ -337,8 +342,8 @@ CorridorScene.prototype.drawLight = function (o) {
     cv.motes.push({ o: d, x: d.x, y: d.y, sp: 2 + R() * 4, ph: R() * 6, y0: y0, y1: y1, a: 0.55 });
   }
   // warm colour on everything, and darker corners (above the world, below the dialogue and the HUD)
-  if (P.gradeA > 0) this.add.rectangle(W / 2, 300, W, 600, P.grade, P.gradeA).setBlendMode(ADD).setScrollFactor(0).setDepth(4290);
-  this.add.image(W / 2, 300, "vw_vig").setDisplaySize(W, 600).setScrollFactor(0).setDepth(4300);
+  if (GFX.p.finish && P.gradeA > 0) this.add.rectangle(W / 2, 300, W, 600, P.grade, P.gradeA).setBlendMode(ADD).setScrollFactor(0).setDepth(4290);
+  if (GFX.p.finish) this.add.image(W / 2, 300, "vw_vig").setDisplaySize(W, 600).setScrollFactor(0).setDepth(4300);
 };
 
 /* ================================================================== things that move */

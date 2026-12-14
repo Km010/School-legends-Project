@@ -297,6 +297,7 @@
     var s = this;
     s.__lt = null;
     var r = oldCreate.apply(s, arguments);
+    if (!GFX.p.looks) return r;           // POTATO: the plain title screen
     var st = s.__lt = build(s);
     s.events.once("shutdown", function () { s.__lt = null; });
     FX.live(s, function (time, delta) { if (s.__lt === st) tick(s, st, delta); });

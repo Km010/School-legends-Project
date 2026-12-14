@@ -388,8 +388,8 @@ class TitleScene extends Phaser.Scene {
     this.clearScreen("settings");
     this.layer.push(UI.panel(this, 80, 250, 640, 320).setDepth(20));
     this.layer.push(UI.text(this, 110, 272, "SETTINGS", 14, UI.GOLD).setDepth(21));
-    this.menu = new UI.Menu(this, 110, 314, UI.settingsItems(true), {
-      size: 12, lineH: 36, depth: 21, sel: sel,
+    this.menu = new UI.Menu(this, 110, 308, UI.settingsItems(true), {
+      size: 12, lineH: 32, depth: 21, sel: sel,
       onChoose: function (i, it) {
         it.act();
         if (it.id !== "lang" && it.id !== "studio") self.openSettings(i);

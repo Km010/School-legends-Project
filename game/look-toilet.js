@@ -332,7 +332,7 @@
   var create = ToiletScene.prototype.create;
   ToiletScene.prototype.create = function () {
     var r = create.apply(this, arguments);
-    build(this);
+    if (GFX.p.looks) build(this);       // POTATO: the plain room
     return r;
   };
 })();
