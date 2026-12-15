@@ -25,7 +25,7 @@ class PauseMenu {
     this.sections = this.app
       ? [this.app]
       : opt.mode === "world"
-        ? ["RESUME", "CONTROLS", "SETTINGS", "SAVE GAME", "QUIT TO TITLE"]
+        ? (PauseMenu.inRoom() ? ["RESUME", "CONTROLS", "SETTINGS", "LEAVE ROOM"] : ["RESUME", "CONTROLS", "SETTINGS", "SAVE GAME", "QUIT TO TITLE"])
         : ["RESUME", "PARTY", "BAG", "MUSIC", "CONTROLS", "SETTINGS"].concat(opt.onRun ? ["RUN AWAY"] : []);
     this.setSel = 0;
     this.sub = null;          // the menu on the SETTINGS or QUESTS page
@@ -62,6 +62,9 @@ class PauseMenu {
       this.hint.setText("ESC: BACK TO PHONE");
     }
   }
+
+  // in an online co-op room: nothing is saved, QUIT TO TITLE would leave the room open, and the difficulty is the host's
+  static inRoom() { return typeof COOP !== "undefined" && !!COOP.on; }
 
   // the app's big icon and a line about it, where the pause list would be
   makeCard() {
@@ -136,6 +139,7 @@ class PauseMenu {
     else if (name === "SETTINGS") this.renderSettings();
     else if (name === "SAVE GAME") this.renderSave();
     else if (name === "QUIT TO TITLE") this.renderQuit();
+    else if (name === "LEAVE ROOM") this.renderLeave();
     else if (name === "RUN AWAY") this.renderRun();
   }
 
@@ -236,8 +240,9 @@ class PauseMenu {
     this.clearContent();
     var self = this;
     var world = this.opt.mode === "world";
+    var room = PauseMenu.inRoom();           // in a room: no difficulty (the fights must be the same on every screen), no language reload
     this.txt(256, 100, "SETTINGS", 12, UI.GOLD);
-    var items = UI.settingsItems(world, function () { return self.keepPlace(); });
+    var items = UI.settingsItems(world && !room, function () { return self.keepPlace(); });
     this.sub = new UI.Menu(this.scene, 256, 146, items, {
       size: 11, lineH: 36, depth: 6004, fixed: true, sel: this.setSel,
       onMove: function (i) { self.setSel = i; },
@@ -249,8 +254,8 @@ class PauseMenu {
       }
     });
     this.txt(256, 416, "ENTER: CHANGE   ESC: BACK", 9, UI.GOLD);
-    if (world) this.txt(256, 442, "CHANGING LANGUAGE SAVES THE GAME AND RELOADS. GRAPHICS SHOW ON THE NEXT SCREEN.", 8, UI.DIM, { wordWrap: { width: 480 }, lineSpacing: 4 });
-    if (world && SETTINGS.data.difficulty === "impossible") {
+    if (world && !room) this.txt(256, 442, "CHANGING LANGUAGE SAVES THE GAME AND RELOADS. GRAPHICS SHOW ON THE NEXT SCREEN.", 8, UI.DIM, { wordWrap: { width: 480 }, lineSpacing: 4 });
+    if (world && !room && SETTINGS.data.difficulty === "impossible") {
       this.txt(256, 500, "IMPOSSIBLE IS HELL: TOUGHER ENEMIES, HALF HEALING, 3 ITEMS A FIGHT, NO RUNNING AWAY. LOSE AND THEY TAKE HALF YOUR GOLD.", 8, "#ff6b6b", { wordWrap: { width: 480 }, lineSpacing: 6 });
     }
     if (this.toast) this.txt(256, 472, this.toast.text, 8, this.toast.color, { wordWrap: { width: 480 }, lineSpacing: 6 });
@@ -497,6 +502,14 @@ class PauseMenu {
     this.txt(256, 220, "ENTER: YES     ESC: NO", 10, UI.GOLD);
   }
 
+  // leave an online room (co-op): back to the title screen. The host closes the room for everybody.
+  renderLeave() {
+    var host = typeof COOP !== "undefined" && COOP.role === "host";
+    this.txt(256, 100, "LEAVE ROOM", 12, UI.GOLD);
+    this.txt(256, 140, "LEAVE THE ROOM?\n" + (host ? "THE ROOM IS CLOSED FOR EVERYBODY." : "THE OTHERS CARRY ON WITHOUT YOU."), 9, "#ffffff", { lineSpacing: 8 });
+    this.txt(256, 220, "ENTER: YES     ESC: NO", 10, UI.GOLD);
+  }
+
   /* ---------- keyboard ---------- */
   onKey(k) {
     var up = k === "UP" || k === "W";
@@ -550,6 +563,8 @@ class PauseMenu {
       else if (ok) this.sub.choose();
     } else if (this.section === "QUIT TO TITLE") {
       if (ok && this.opt.onQuit) { var q = this.opt.onQuit; UI.popKeys(this.scene, this.handler); q(); }
+    } else if (this.section === "LEAVE ROOM") {
+      if (ok && typeof COOP !== "undefined" && COOP.api) { UI.popKeys(this.scene, this.handler); COOP.api.quit(); }
     } else if (this.section === "RUN AWAY") {
       if (ok && this.opt.onRun && (!this.opt.canRun || this.opt.canRun())) { var run = this.opt.onRun; this.close(); run(); }
     }

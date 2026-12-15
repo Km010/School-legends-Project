@@ -399,7 +399,7 @@ COOP.emit = function (name, data) {
     COOP.reconnecting = false;
     var l = COOP.link;
     if (l && COOP.role === "host") safe(function () { l.all({ k: "closed" }); });     // the guests know at once that the room is over
-    COOP.link = null; COOP.role = null; COOP.players = []; COOP.on = false; COOP.code = ""; COOP.joinInfo = null; COOP.turn = null;
+    COOP.link = null; COOP.role = null; COOP.players = []; COOP.on = false; COOP.code = ""; COOP.me = 0; COOP.joinInfo = null; COOP.turn = null;
     stopPings();
     Object.keys(timers.away).forEach(function (k) { clearTimeout(timers.away[k]); });
     timers.away = {};
@@ -441,7 +441,7 @@ COOP.emit = function (name, data) {
     SAVE.fresh(reg, { leader: mine.hero, story: "junior" });
     reg.set("slot", null);                                              // nothing is saved while a room is open
     COOP.emit("started");
-    var s = activeScene();
+    var s = activeScene() || (game.scene.isActive("Coop") ? game.scene.getScene("Coop") : null);     // the lobby is a scene of its own
     if (!game.scene.getScene("CoopHud") && typeof CoopHud !== "undefined") game.scene.add("CoopHud", CoopHud);
     if (game.scene.getScene("CoopHud") && !game.scene.isActive("CoopHud")) game.scene.start("CoopHud");
     goOrig(s, "Campus", { spawn: "building2" });
@@ -533,7 +533,9 @@ COOP.emit = function (name, data) {
     var img = g.img || g;
     if (img.visible === false) return null;
     var cam = s.cameras.main;
-    return { x: (g.x - cam.scrollX) * cam.zoom, y: ((g.y - (g.lift || 30)) - cam.scrollY) * cam.zoom };
+    var wv = cam.worldView || { x: cam.scrollX, y: cam.scrollY };
+    var ox = typeof WIDE !== "undefined" ? WIDE.ox : 0;
+    return { x: cam.x + (g.x - wv.x) * cam.zoom - ox, y: cam.y + ((g.y - (g.lift || 30)) - wv.y) * cam.zoom };
   };
 
   /* ================================================================ fights */

@@ -43,7 +43,7 @@ function start() {
 
   // the scene that can be zoomed right now (not the title screen)
   function current() {
-    var list = game.scene.getScenes(true).filter(function (s) { return s.scene.key !== "Boot" && s.scene.key !== "Title" && s.scene.key !== "Sides" && s.scene.key !== "Shade"; });
+    var list = game.scene.getScenes(true).filter(function (s) { return s.scene.key !== "Boot" && s.scene.key !== "Title" && s.scene.key !== "Sides" && s.scene.key !== "Shade" && s.scene.key !== "Coop" && s.scene.key !== "CoopHud"; });
     return list.length ? list[list.length - 1] : null;
   }
 

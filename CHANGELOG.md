@@ -7,6 +7,14 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.1.0
+Online co-op (up to 5 players, each on their own device), redesigned:
+- A pixel-art lobby on the title menu (CO-OP ONLINE): host a room or join with a code or an invite link, friend picker, seat cards with READY and connection bars, difficulty and turn timer chosen by the host, kick, copy link.
+- In the game: a list of players, emotes (keys 1-5 or the bubble button), toasts, a LEAVE ROOM entry in the pause menu.
+- In a fight: whose turn it is, an optional turn timer, player names under the friends, a team results panel (damage dealt and taken, MVP).
+- A player who drops keeps the seat for 90 seconds and can come back with the same code.
+- Developer test page: tools/coop-harness.html (several games side by side on one test wire).
+
 ## 1.0.0
 What is in the game now:
 - Junior high campus (Building 2, 6, 9, canteen, toilet, Multi Dome...), 9 friends as heroes, BIG BOSS main quest and side quests with a guide arrow.

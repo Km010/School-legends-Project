@@ -545,7 +545,6 @@ class TitleScene extends Phaser.Scene {
 
   /* ---------------- keyboard ---------------- */
   onKey(k) {
-    if (window.COOP_UI_OPEN) return;
     var up = k === "UP" || k === "W";
     var down = k === "DOWN" || k === "S";
     var ok = k === "ENTER" || k === "SPACE";

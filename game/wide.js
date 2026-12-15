@@ -240,7 +240,7 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
 
   function themeOf(s) {
     var k = s.scene.key;
-    if (k === "Title") return "title";
+    if (k === "Title" || k === "Coop") return "title";
     if (k === "World" || k === "Room") return "classroom";
     if (k === "Corridor" || k === "Bldg6") return s.theme ? "corridor" : null;
     if (k === "Bldg9") return "garden";
@@ -313,7 +313,7 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
       keepStickOffBoard();
       game.scene.getScenes(true).forEach(function (s) {
         var key = s.scene.key;
-        if (key === "Sides" || key === "Shade" || key === "Boot") return;
+        if (key === "Sides" || key === "Shade" || key === "Boot" || key === "CoopHud") return;
         centreMenus(s);
         s.children.list.forEach(function (o) {      // a black sheet over the whole middle = a menu is open
           if (o.type === "Rectangle" && o.visible && o.width >= W && o.height >= 600 && o.fillColor === 0) dim = Math.max(dim, o.fillAlpha * o.alpha);
