@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Co-op test harness (developer tool, not part of the game)</title>
+<!--
+  Several copies of the game side by side on ONE page, joined by the test wire (?net=local, a BroadcastChannel), so that co-op can be
+  tried and tested without PeerJS or several computers.
+  Serve the repository root:  python -m http.server 8766   then open  http://localhost:8766/tools/coop-harness.html?n=3
+  In the browser console / javascript tool:  G(0) is the first game window, G(1) the second ...  e.g. G(0).COOP.api.host("Mick", cb)
+  Add  &lang=th  for Thai.  &real=1  uses the real PeerJS wire instead (needs the internet).
+-->
+<style>
+  html, body { margin: 0; background: #05060d; height: 100%; }
+  #g { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 3px; width: 100vw; }
+  iframe { width: 100%; aspect-ratio: 1066 / 600; border: 0; background: #0b1020; display: block; }
+</style>
+<div id="g"></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  var n = Math.max(1, Math.min(5, +q.get("n") || 3));
+  var cols = Math.min(n, +q.get("cols") || (n > 4 ? 3 : (n > 1 ? 2 : 1)));
+  document.getElementById("g").style.setProperty("--cols", cols);
+  window.G = function (i) { return document.getElementById("f" + i).contentWindow; };
+  var settings = { gfx: "low", gfxAuto: false, music: 0, sfx: false };
+  if (q.get("lang") === "th") settings.lang = "th";
+  try { localStorage.setItem("schoollegends.settings", JSON.stringify(settings)); } catch (e) { }
+  for (var i = 0; i < n; i++) {
+    var f = document.createElement("iframe");
+    f.src = "../game/index.html" + (q.get("real") ? "" : "?net=local") + (q.get("room") ? (q.get("real") ? "?" : "&") + "room=" + q.get("room") : "");
+    f.id = "f" + i;
+    document.getElementById("g").appendChild(f);
+  }
+</script>

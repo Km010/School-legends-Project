@@ -5,7 +5,7 @@
 // guests only talk to the host, and the host passes messages on.
 //
 //   var link = NET.host(function (err) { ... });         // link.code is the room code once it is open
-//     link.send(peerId, msg)  link.all(msg)  link.close()
+//     link.send(peerId, msg)  link.all(msg)  link.drop(peerId)  link.close()
 //     link.onjoin(peerId)  link.onmsg(peerId, msg)  link.onleave(peerId)  link.onerror(text)
 //   var link = NET.join(code, function (err) { ... });   // called when connected (or with an error text)
 //     link.send(msg)  link.close()
@@ -72,6 +72,7 @@ const NET = {
     };
     link.send = function (id, msg) { var c = conns[id]; if (c && c.open) c.send(msg); };
     link.all = function (msg) { Object.keys(conns).forEach(function (id) { link.send(id, msg); }); };
+    link.drop = function (id) { var c = conns[id]; if (c) { delete conns[id]; try { c.close(); } catch (x) { } } };
     link.close = function () { closed = true; try { peer && peer.destroy(); } catch (x) { } conns = {}; };
     NET.loadPeer(function (err) { if (err) { ready(err); return; } open(); });
     return link;
@@ -127,6 +128,7 @@ const NET = {
     timer = setInterval(function () { Object.keys(seen).forEach(function (id) { if (Date.now() - seen[id] > 5000) drop(id); }); }, 1000);
     link.send = function (id, msg) { post({ t: "data", to: id, msg: msg }); };
     link.all = function (msg) { post({ t: "data", to: "*", msg: msg }); };
+    link.drop = function (id) { delete seen[id]; post({ t: "hostbye", to: id }); };
     link.close = function () { clearInterval(timer); try { post({ t: "hostbye", to: "*" }); bc.close(); } catch (x) { } };
     window.addEventListener("pagehide", function () { try { post({ t: "hostbye", to: "*" }); } catch (x) { } });
     setTimeout(function () { ready(null); }, 0);

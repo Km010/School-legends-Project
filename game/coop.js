@@ -1,22 +1,31 @@
-// coop.js - online co-op for up to 5 players, each on their own device (see net.js for the wire).
+// coop.js - online co-op for up to 5 players, each on their own device (version 2). See net.js for the wire.
 //
-//   Lobby    : title menu > CO-OP ONLINE. One player HOSTS (gets a room code), up to 4 JOIN with it. Everyone picks a friend
-//              (each friend only once) and a name. The host presses START.
+//   This file is the RULES of co-op: who is in the room, the messages, the shared fight. It draws nothing itself:
+//     coop-ui.js  the lobby (scene "Coop")      coop-hud.js  everything on top of the game (scene "CoopHud")
+//   Both only talk to this file through COOP.api and COOP.listen (below).
+//
+//   Lobby    : title menu > CO-OP ONLINE. One player HOSTS (gets a room code or an invite link), up to 4 JOIN. Everyone picks a
+//              friend (each friend once), a name, and presses READY. The host sets the difficulty and the turn timer and
+//              presses START when everybody is ready.
 //   World    : everybody starts on the campus with a fresh game of their own (nothing from a saved game is used, and nothing
-//              is saved while a room is open). You see the other players walk about, with their names.
+//              is saved while a room is open). You see the other players walk about, with their names, and can send emotes.
 //   Fights   : only the HOST walks into a fight (the guests are pulled in). All screens run the same fight from the same
 //              random seed, and every player only chooses for their OWN friend: the choice (walk here, use this skill on that
 //              square, wait) is sent to everybody and played on every screen. If a screen ever ends up different, a warning shows.
-//   Leaving  : a guest who leaves loses their friend's turns (skipped). If the host leaves, the room closes.
+//              With the turn timer on, a turn that takes too long ends by itself.
+//   Leaving  : a guest who drops keeps the seat for 90 seconds (their friend's turns are skipped) and gets back in with the same
+//              room code. If the host leaves, the room closes.
 // Single player is untouched: everything here only works while COOP.on is true.
 // Not online yet (kept out so that every screen stays the same): the bag in a fight, Duke's Ping Pong, running away.
 
 const COOP = {
-  on: false,            // in a room that has started
+  on: false,            // in a room whose game has started
   link: null,           // the wire (net.js)
   role: null,           // "host" or "guest"
   me: 0,                // my slot (0 = the host)
-  players: [],          // [{ slot, name, hero, peer }]
+  code: "",             // the room code
+  players: [],          // [{ slot, name, hero, ready, ping, away, peer }]   (peer is only known to the host)
+  settings: { diff: "normal", timer: 0 },     // set by the host in the lobby; timer = seconds a turn may take (0 = no limit)
   rng: null,            // set during a fight: the shared random numbers
   inBattle: false,
   scene: null,          // the title scene that opened the lobby
@@ -28,15 +37,39 @@ const COOP = {
   waitHero: null,       // the friend whose action this screen is waiting for
   userCall: false,
   turnNo: 0,
+  turn: null,           // the turn that is running: { hero, slot, n, ends, done, termSeen } (only while the timer is on)
+  stats: {},            // slot -> { dmg, taken } for the fight that is running
   sums: {},
-  rngCount: 0
+  rngCount: 0,
+  listeners: [],
+  api: {},
+
+  HEROES: ["pk", "peach", "auto", "meily", "duke", "first", "keano", "khaohom", "manggon"],
+  COLORS: [0xffd866, 0x6ec1ff, 0x7be08a, 0xff9bd5, 0xffa05a],            // one colour per seat
+  CSS: ["#ffd866", "#6ec1ff", "#7be08a", "#ff9bd5", "#ffa05a"],
+  EMOTES: ["HI!", "GG", "!", "?", "<3"],
+  DIFFS: ["easy", "normal", "hard", "impossible"],
+  TIMERS: [0, 30, 60],
+  AWAY_MS: 90000        // how long a dropped guest keeps the seat
+};
+
+// listen(fn) gets fn(eventName, data) for: "lobby" (players / settings / code changed), "error" (text; the room is closed),
+// "started", "away" {player}, "back" {player}, "gone" {player}, "emote" {slot, e}, "toast" {text, bad}, "turn" (turn changed),
+// "result" {win, rows, mvp}.  It returns a function that stops listening.
+COOP.listen = function (fn) {
+  COOP.listeners.push(fn);
+  return function () { var i = COOP.listeners.indexOf(fn); if (i >= 0) COOP.listeners.splice(i, 1); };
+};
+COOP.emit = function (name, data) {
+  COOP.listeners.slice().forEach(function (f) { try { f(name, data || {}); } catch (e) { if (window.console) console.warn("coop listener", e); } });
 };
 
 (function () {
   var T = function (s) { return typeof LANG !== "undefined" ? LANG.tr(s) : s; };
   var safe = function (fn) { try { return fn(); } catch (e) { if (window.console) console.warn("coop", e); } };
-  var HEROES = ["pk", "peach", "auto", "meily", "duke", "first", "keano", "khaohom", "manggon"];
+  var HEROES = COOP.HEROES;
   var goOrig = null;
+  var timers = { ping: null, tick: null, away: {} };
 
   // a small fast random generator (the same seed gives the same numbers on every screen)
   function mulberry(seed) {
@@ -54,31 +87,28 @@ const COOP = {
   function playerBySlot(slot) { return COOP.players.find(function (p) { return p.slot === slot; }); }
   function playerOfHero(id) { return COOP.players.find(function (p) { return p.hero === id; }); }
   function heroName(id) { return D.heroes[id] ? D.heroes[id].name : id; }
+  function cleanName(n, slot) { return String(n || "").replace(/[^A-Za-z0-9฀-๿ _.\-]/g, "").trim().slice(0, 12) || ("PLAYER" + (slot ? " " + (slot + 1) : "")); }
+  function cleanSettings(s) {
+    s = s || {};
+    return { diff: COOP.DIFFS.indexOf(s.diff) >= 0 ? s.diff : "normal", timer: COOP.TIMERS.indexOf(+s.timer) >= 0 ? +s.timer : 0 };
+  }
+  function publicList() {
+    return COOP.players.map(function (p) { return { slot: p.slot, name: p.name, hero: p.hero, ready: !!p.ready, ping: p.ping == null ? null : p.ping, away: !!p.away }; });
+  }
+  function toast(text, bad) {
+    if (COOP.listeners.length) { COOP.emit("toast", { text: text, bad: !!bad }); return; }
+    var d = document.createElement("div");                       // nobody is drawing toasts: a plain one
+    d.textContent = text;
+    d.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9500;padding:8px 14px;border:2px solid " +
+      (bad ? "#ff6a6a" : "#ffd866") + ";background:#22223a;color:#fff;font-family:" + (typeof LANG !== "undefined" ? LANG.FONT : "monospace") + ";font-size:14px;max-width:92vw;text-align:center";
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, bad ? 6000 : 3000);
+  }
 
   /* ================================================================ messages */
   // everything a guest sends goes to the host; the host passes it on to the others
   function sendUp(msg) { if (COOP.role === "guest" && COOP.link) COOP.link.send(msg); }
   function sendAll(msg) { if (COOP.role === "host" && COOP.link) COOP.link.all(msg); else sendUp(msg); }
-
-  function hostGot(peer, msg) {
-    var p = COOP.players.find(function (x) { return x.peer === peer; });
-    if (msg.k === "hello") {
-      if (!p) return;
-      p.name = String(msg.name || "PLAYER").slice(0, 12);
-      p.hero = freeHero(msg.hero, p);
-      COOP.link.send(peer, { k: "welcome", slot: p.slot });
-      lobbyBroadcast();
-    } else if (!p) {
-      return;
-    } else if (msg.k === "pick") {
-      p.hero = freeHero(msg.hero, p);
-      lobbyBroadcast();
-    } else if (msg.k === "pos" || msg.k === "act" || msg.k === "sum") {
-      msg.s = p.slot;
-      if (msg.k !== "sum") relay(peer, msg);
-      handle(msg);
-    }
-  }
   function relay(except, msg) {
     COOP.players.forEach(function (p) { if (p.peer && p.peer !== except) COOP.link.send(p.peer, msg); });
   }
@@ -89,15 +119,77 @@ const COOP = {
     return HEROES.filter(function (h) { return !taken[h]; })[0];
   }
   function lobbyBroadcast() {
-    var list = COOP.players.map(function (p) { return { slot: p.slot, name: p.name, hero: p.hero }; });
-    COOP.link.all({ k: "lobby", players: list });
-    lobbyDraw();
+    COOP.link.all({ k: "lobby", players: publicList(), settings: COOP.settings, code: COOP.code });
+    COOP.emit("lobby");
+  }
+  function newToken() { return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6); }
+
+  function hostGot(peer, msg) {
+    var p = COOP.players.find(function (x) { return x.peer === peer; });
+    if (msg.k === "hello") return hostHello(peer, p, msg);
+    if (!p) return;
+    if (msg.k === "pick") {
+      if (COOP.on) return;
+      p.hero = freeHero(msg.hero, p); p.ready = false;
+      lobbyBroadcast();
+    } else if (msg.k === "ready") {
+      if (COOP.on || !p.hero) return;
+      p.ready = !!msg.v;
+      lobbyBroadcast();
+    } else if (msg.k === "pog") {
+      var rtt = Math.max(1, Math.round(performance.now() - msg.t));
+      p.ping = p.ping == null ? rtt : Math.round(p.ping * 0.6 + rtt * 0.4);
+    } else if (msg.k === "pos" || msg.k === "act" || msg.k === "sum" || msg.k === "emo") {
+      msg.s = p.slot;
+      if (msg.k === "act" && msg.a && (msg.a.t === "skill" || msg.a.t === "wait") && COOP.turn && COOP.turn.n === msg.n) COOP.turn.termSeen = true;
+      if (msg.k === "emo" && !(msg.e >= 0 && msg.e < COOP.EMOTES.length)) return;
+      if (msg.k !== "sum") relay(peer, msg);
+      handle(msg);
+    }
+  }
+
+  // a guest says hello: a new player, or a dropped one coming back
+  function hostHello(peer, p, msg) {
+    var back = msg.token && COOP.players.find(function (x) { return x.token === msg.token && x.away; });
+    if (back) {
+      clearTimeout(timers.away[back.slot]);
+      back.peer = peer; back.away = false; back.ping = null;
+      delete COOP.forfeit[back.hero];
+      COOP.link.send(peer, { k: "welcome", slot: back.slot });
+      COOP.link.send(peer, { k: "resume", players: publicList(), settings: COOP.settings, code: COOP.code, you: back.slot });
+      COOP.link.all({ k: "back", slot: back.slot });
+      COOP.emit("back", { player: back });
+      toast(back.name + " " + T("IS BACK."));
+      return;
+    }
+    if (p) return;                                                    // a second hello: ignore
+    if (COOP.on) { COOP.link.send(peer, { k: "late" }); setTimeout(function () { COOP.link.drop(peer); }, 200); return; }
+    if (COOP.players.length >= NET.MAX) { COOP.link.send(peer, { k: "full" }); setTimeout(function () { COOP.link.drop(peer); }, 200); return; }
+    var used = {};
+    COOP.players.forEach(function (x) { used[x.slot] = true; });
+    var slot = 1; while (used[slot]) slot++;
+    var name = cleanName(msg.name, slot);
+    if (COOP.players.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) name = name.slice(0, 10) + " " + (slot + 1);
+    p = { slot: slot, name: name, hero: null, ready: false, ping: null, away: false, peer: peer, token: String(msg.token || newToken()).slice(0, 24) };
+    p.hero = freeHero(msg.hero, p);
+    COOP.players.push(p);
+    COOP.link.send(peer, { k: "welcome", slot: p.slot });
+    lobbyBroadcast();
   }
 
   function guestGot(msg) {
     if (msg.k === "welcome") COOP.me = msg.slot;
-    else if (msg.k === "lobby") { COOP.players = msg.players; lobbyDraw(); }
-    else if (msg.k === "full") lobbyFail(T("THE ROOM IS FULL."));
+    else if (msg.k === "lobby") { COOP.players = msg.players; COOP.settings = cleanSettings(msg.settings); COOP.code = msg.code || COOP.code; COOP.emit("lobby"); }
+    else if (msg.k === "pings") { (msg.v || []).forEach(function (q) { var p = playerBySlot(q.slot); if (p) p.ping = q.ping; }); COOP.emit("lobby"); }
+    else if (msg.k === "png") sendUp({ k: "pog", t: msg.t });
+    else if (msg.k === "full") roomFail(T("THE ROOM IS FULL."));
+    else if (msg.k === "late") roomFail(T("THE GAME HAS ALREADY STARTED."));
+    else if (msg.k === "kicked") roomFail(T("THE HOST REMOVED YOU FROM THE ROOM."));
+    else if (msg.k === "resume") resumed(msg);
+    else if (msg.k === "closed") {
+      if (COOP.on) { COOP.reconnecting = false; toast(T("THE HOST LEFT. THE ROOM IS CLOSED."), true); setTimeout(function () { toTitle(); }, 1800); }
+      else roomFail(T("THE HOST LEFT. THE ROOM IS CLOSED."));
+    }
     else handle(msg);
   }
 
@@ -107,248 +199,262 @@ const COOP = {
     else if (msg.k === "pos") peerPos(msg);
     else if (msg.k === "bstart") safe(function () { enterBattle(activeScene(), msg); });
     else if (msg.k === "act") { COOP.inq.push(msg); safe(drain); }
+    else if (msg.k === "tout") safe(function () { onTout(msg); });
     else if (msg.k === "gone") gone(msg.slot);
+    else if (msg.k === "away") { var a = playerBySlot(msg.slot); if (a) { markAway(a); } }
+    else if (msg.k === "back") { var b = playerBySlot(msg.slot); if (b && b.slot !== COOP.me) { b.away = false; delete COOP.forfeit[b.hero]; COOP.emit("back", { player: b }); toast(b.name + " " + T("IS BACK.")); } }
+    else if (msg.k === "emo") COOP.emit("emote", { slot: msg.s, e: msg.e });
     else if (msg.k === "sum") safe(function () { sumGot(msg); });
     else if (msg.k === "desync") toast(T("OUT OF SYNC! LEAVE THE ROOM AND JOIN AGAIN."), true);
   }
 
+  function markAway(p) {
+    p.away = true;
+    if (p.hero) COOP.forfeit[p.hero] = true;
+    delete COOP.peers[p.slot];
+    COOP.emit("away", { player: p });
+    toast(p.name + " " + T("LOST THE CONNECTION."), true);
+    COOP.emit("lobby");
+    safe(drain);
+  }
   function gone(slot) {
     var p = playerBySlot(slot);
     if (!p) return;
     COOP.players = COOP.players.filter(function (x) { return x !== p; });
     delete COOP.peers[slot];
     if (p.hero) COOP.forfeit[p.hero] = true;
+    COOP.emit("gone", { player: p });
+    COOP.emit("lobby");
     toast(p.name + " " + T("LEFT THE GAME."));
     safe(drain);
   }
 
-  /* ================================================================ the lobby (a page on top of the game) */
-  var box = null, st = null;
+  /* ================================================================ the room (called by the lobby and the HUD) */
+  var api = COOP.api;
 
-  function css() {
-    if (document.getElementById("coopCss")) return;
-    var s = document.createElement("style");
-    s.id = "coopCss";
-    s.textContent =
-      "#coop{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(10,10,24,.9);" +
-      "font-family:" + (typeof LANG !== "undefined" ? LANG.FONT : "monospace") + ";color:#fff;font-size:14px;line-height:1.5}" +
-      "#coop .p{width:min(94vw,520px);max-height:94vh;overflow:auto;background:#22223a;border:3px solid #ffd866;padding:16px;box-sizing:border-box}" +
-      "#coop h2{margin:0 0 10px;font-size:16px;color:#ffd866}" +
-      "#coop input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px;margin:4px 0 10px;background:#12121f;color:#fff;border:2px solid #6b6b9a}" +
-      "#coop button{font:inherit;font-size:14px;color:#fff;background:#3a3a63;border:2px solid #8a8ac0;padding:9px 12px;margin:3px 3px 3px 0;cursor:pointer}" +
-      "#coop button:hover:not(:disabled){background:#4b4b80}#coop button:disabled{opacity:.4;cursor:default}" +
-      "#coop button.on{border-color:#ffd866;background:#5a4a1a}#coop button.go{background:#2f7a3e;border-color:#7be08a}" +
-      "#coop .g{display:flex;flex-wrap:wrap}#coop .code{font-size:30px;letter-spacing:6px;color:#7be08a;margin:4px 0 8px}" +
-      "#coop .l{margin:6px 0}#coop .m{color:#ff8a8a;min-height:20px}#coop .d{color:#b9bfda;font-size:12px}";
-    document.head.appendChild(s);
-  }
+  api.defaultName = function () { var n = ""; try { n = localStorage.getItem("slg.coopname") || ""; } catch (e) { } return n.slice(0, 12); };
+  api.saveName = function (n) { try { localStorage.setItem("slg.coopname", cleanName(n)); } catch (e) { } };
+  api.me = function () { return playerBySlot(COOP.me); };
+  api.isHost = function () { return COOP.role === "host"; };
+  api.invite = function () {
+    if (!COOP.code) return "";
+    return location.origin + location.pathname + "?room=" + COOP.code + (NET.mode === "local" ? "&net=local" : "");
+  };
 
-  function lobbyOpen(title) {
-    css();
-    COOP.scene = title;
-    if (!st) st = { name: "", hero: "pk", view: "start", msg: "", code: "" };
-    if (!st.name) st.name = (localStorage.getItem("slg.coopname") || "").slice(0, 12);
-    if (!box) {
-      box = document.createElement("div"); box.id = "coop"; document.body.appendChild(box);
-      ["keydown", "keyup", "keypress"].forEach(function (n) { box.addEventListener(n, function (e) { e.stopPropagation(); }); });   // typing a name must not press game keys
-    }
-    box.style.display = "flex";
-    window.COOP_UI_OPEN = true;
-    lobbyDraw();
-  }
-  function lobbyClose() {
-    if (box) box.style.display = "none";
-    window.COOP_UI_OPEN = false;
-  }
-  function lobbyFail(text) { if (st) { st.msg = text; st.view = "start"; } leave(true); lobbyDraw(); }
-
-  function el(tag, attrs, kids) {
-    var e = document.createElement(tag);
-    Object.keys(attrs || {}).forEach(function (k) {
-      if (k === "text") e.textContent = attrs[k];
-      else if (k === "click") e.addEventListener("click", attrs[k]);
-      else if (k === "class") e.className = attrs[k];
-      else e[k] = attrs[k];
-    });
-    (kids || []).forEach(function (c) { e.appendChild(c); });
-    return e;
-  }
-
-  function lobbyDraw() {
-    if (!box || box.style.display === "none") return;
-    var p = el("div", { class: "p" });
-    box.innerHTML = "";
-    box.appendChild(p);
-    p.appendChild(el("h2", { text: T("CO-OP ONLINE") }));
-    var nameIn = null;
-    var nameBox = function () {
-      p.appendChild(el("div", { class: "d", text: T("YOUR NAME") }));
-      nameIn = el("input", { maxLength: 12, value: st.name });
-      nameIn.addEventListener("input", function () { st.name = nameIn.value; try { localStorage.setItem("slg.coopname", st.name); } catch (e) { } });
-      p.appendChild(nameIn);
-    };
-
-    if (st.view === "start") {
-      p.appendChild(el("div", { class: "d", text: T("UP TO 5 PLAYERS, EACH ON THEIR OWN DEVICE. ONE HOSTS AND SHARES THE ROOM CODE; THE OTHERS JOIN WITH IT.") }));
-      nameBox();
-      p.appendChild(el("div", { class: "g" }, [
-        el("button", { class: "go", text: T("HOST A ROOM"), click: function () { nameOk(function () { doHost(); }); } })
-      ]));
-      p.appendChild(el("div", { class: "d", text: T("ROOM CODE") }));
-      var codeIn = el("input", { maxLength: 8, value: st.code || "" });
-      codeIn.style.textTransform = "uppercase";
-      codeIn.addEventListener("input", function () { st.code = codeIn.value; });
-      p.appendChild(codeIn);
-      p.appendChild(el("div", { class: "g" }, [
-        el("button", { text: T("JOIN A ROOM"), click: function () { nameOk(function () { doJoin(NET.clean(st.code)); }); } }),
-        el("button", { text: T("GO BACK"), click: function () { lobbyClose(); } })
-      ]));
-    } else if (st.view === "connecting") {
-      p.appendChild(el("div", { class: "l", text: T("CONNECTING...") }));
-      p.appendChild(el("button", { text: T("GO BACK"), click: function () { leave(true); st.view = "start"; lobbyDraw(); } }));
-    } else {
-      if (COOP.role === "host") {
-        p.appendChild(el("div", { class: "d", text: T("SHARE THIS CODE WITH YOUR FRIENDS") }));
-        p.appendChild(el("div", { class: "code", text: COOP.link.code }));
-      }
-      p.appendChild(el("div", { class: "d", text: T("PLAYERS") + " (" + COOP.players.length + "/" + NET.MAX + ")" }));
-      COOP.players.forEach(function (q) {
-        p.appendChild(el("div", { class: "l", text: (q.slot === 0 ? "★ " : "• ") + q.name + " - " + heroName(q.hero) + (q.slot === COOP.me ? "  (" + T("YOU") + ")" : "") }));
-      });
-      p.appendChild(el("div", { class: "d", text: T("PICK YOUR FRIEND") }));
-      var used = {};
-      COOP.players.forEach(function (q) { if (q.slot !== COOP.me) used[q.hero] = true; });
-      var mine = playerBySlot(COOP.me);
-      var g = el("div", { class: "g" });
-      HEROES.forEach(function (h) {
-        g.appendChild(el("button", {
-          text: heroName(h), disabled: !!used[h], class: mine && mine.hero === h ? "on" : "",
-          click: function () { pickHero(h); }
-        }));
-      });
-      p.appendChild(g);
-      var row = el("div", { class: "g" });
-      if (COOP.role === "host") row.appendChild(el("button", { class: "go", text: T("START GAME"), click: function () { hostStart(); } }));
-      else p.appendChild(el("div", { class: "l d", text: T("WAITING FOR THE HOST TO START...") }));
-      row.appendChild(el("button", { text: T("LEAVE ROOM"), click: function () { leave(true); st.view = "start"; lobbyDraw(); } }));
-      p.appendChild(row);
-    }
-    p.appendChild(el("div", { class: "m", text: st.msg || "" }));
-    if (nameIn && st.focusName) nameIn.focus();
-  }
-
-  function nameOk(go) {
-    st.name = (st.name || "").trim() || "PLAYER";
-    st.msg = "";
-    go();
-  }
-
-  function pickHero(h) {
-    var mine = playerBySlot(COOP.me);
-    if (COOP.role === "host") { if (mine) { mine.hero = freeHero(h, mine); lobbyBroadcast(); } }
-    else sendUp({ k: "pick", hero: h });
-  }
-
-  function doHost() {
-    st.view = "connecting"; lobbyDraw();
+  // open a room. done(err) - err is a text when it did not work
+  api.host = function (name, done) {
+    leave();
+    api.saveName(name);
     var link = NET.host(function (err) {
-      if (err) { lobbyFail(T("COULD NOT OPEN A ROOM.") + " " + err); return; }
-      COOP.link = link; COOP.role = "host"; COOP.me = 0;
-      COOP.players = [{ slot: 0, name: st.name, hero: st.hero || "pk", peer: null }];
-      st.view = "room"; lobbyDraw();
+      if (err) { leave(); done(T("COULD NOT OPEN A ROOM.") + " " + err); return; }
+      COOP.code = link.code;
+      COOP.me = 0;
+      COOP.players = [{ slot: 0, name: cleanName(name), hero: freeHero("pk", null), ready: true, ping: 0, away: false, peer: null, token: "host" }];
+      COOP.settings = cleanSettings(COOP.settings);
+      startPings();
+      COOP.emit("lobby");
+      done(null);
     });
-    link.onjoin = function (peer) {
-      var used = {};
-      COOP.players.forEach(function (p) { used[p.slot] = true; });
-      var slot = 1; while (used[slot]) slot++;
-      COOP.players.push({ slot: slot, name: "PLAYER", hero: null, peer: peer });
-    };
+    link.onjoin = function () { };                                    // a seat is only made when the guest says hello
     link.onmsg = hostGot;
     link.onleave = function (peer) {
       var p = COOP.players.find(function (x) { return x.peer === peer; });
       if (!p) return;
-      if (COOP.on) { COOP.players = COOP.players.filter(function (x) { return x !== p; }); COOP.link.all({ k: "gone", slot: p.slot }); gone2(p); }
-      else { COOP.players = COOP.players.filter(function (x) { return x !== p; }); lobbyBroadcast(); }
+      p.peer = null;
+      if (COOP.on) {                                                  // the seat is kept for a while
+        COOP.link.all({ k: "away", slot: p.slot });
+        markAway(p);
+        timers.away[p.slot] = setTimeout(function () {
+          if (!p.away) return;
+          COOP.players = COOP.players.filter(function (x) { return x !== p; });
+          COOP.link.all({ k: "gone", slot: p.slot });
+          gone2(p);
+        }, COOP.AWAY_MS);
+      } else {
+        COOP.players = COOP.players.filter(function (x) { return x !== p; });
+        lobbyBroadcast();
+      }
     };
-    link.onerror = function (t) { lobbyFail(T("CONNECTION PROBLEM.") + " " + t); };
-    COOP.link = link;
-  }
-  // the host's own bookkeeping when a guest drops (the others get "gone")
+    link.onerror = function (t) { roomFail(T("CONNECTION PROBLEM.") + " " + t); };
+    COOP.link = link; COOP.role = "host";
+  };
+  // the host's own bookkeeping when a guest is gone for good (the others get "gone")
   function gone2(p) {
     delete COOP.peers[p.slot];
     if (p.hero) COOP.forfeit[p.hero] = true;
+    COOP.emit("gone", { player: p });
+    COOP.emit("lobby");
     toast(p.name + " " + T("LEFT THE GAME."));
     safe(drain);
   }
 
-  function doJoin(code) {
-    if (!code) { st.msg = T("TYPE THE ROOM CODE."); lobbyDraw(); return; }
-    st.view = "connecting"; lobbyDraw();
+  // join a room with its code. done(err) when connected (or not)
+  api.join = function (code, name, done) {
+    code = NET.clean(code);
+    if (!code) { done(T("TYPE THE ROOM CODE.")); return; }
+    leave();
+    api.saveName(name);
+    COOP.code = code;
+    COOP.joinInfo = { name: cleanName(name), hero: "pk", token: newToken() };
+    connectGuest(code, false, done);
+  };
+  function connectGuest(code, again, done) {
+    var info = COOP.joinInfo;
     var link = NET.join(code, function (err) {
-      if (err) { lobbyFail(err); return; }
-      COOP.role = "guest"; COOP.players = [];
-      link.send({ k: "hello", name: st.name, hero: st.hero || "pk" });
-      st.view = "room"; lobbyDraw();
+      if (err) { if (again) { done(err); } else { leave(); done(err); } return; }
+      COOP.role = "guest";
+      if (!again) COOP.players = [];
+      link.send({ k: "hello", name: info.name, hero: info.hero, token: info.token });
+      startPings();
+      done(null);
     });
     link.onmsg = guestGot;
     link.onclose = function () {
-      if (COOP.on) { toast(T("THE HOST LEFT. THE ROOM IS CLOSED."), true); setTimeout(function () { toTitle(); }, 1800); }
-      else lobbyFail(T("THE HOST LEFT. THE ROOM IS CLOSED."));
+      if (COOP.link !== link) return;
+      if (COOP.on) return reconnect();
+      roomFail(T("THE HOST LEFT. THE ROOM IS CLOSED."));
     };
-    COOP.link = link;
+    COOP.link = link; COOP.role = "guest";
+  }
+  // my connection dropped in the middle of a game: try to get the seat back
+  function reconnect() {
+    var tries = 0;
+    toast(T("CONNECTION LOST. TRYING TO GET BACK..."), true);
+    COOP.reconnecting = true;
+    (function again() {
+      if (!COOP.reconnecting) return;
+      if (tries++ >= 8) { COOP.reconnecting = false; toast(T("THE HOST LEFT. THE ROOM IS CLOSED."), true); setTimeout(function () { toTitle(); }, 1800); return; }
+      connectGuest(COOP.code, true, function (err) {
+        if (!err) { COOP.reconnecting = false; return; }
+        setTimeout(again, 2500);
+      });
+    })();
+  }
+  function resumed(msg) {                                             // the host let me back in
+    COOP.players = msg.players; COOP.settings = cleanSettings(msg.settings); COOP.code = msg.code || COOP.code; COOP.me = msg.you;
+    COOP.reconnecting = false;
+    var me = playerBySlot(COOP.me);
+    if (me) me.away = false;
+    if (!COOP.on) begin({ players: msg.players, diff: COOP.settings.diff, timer: COOP.settings.timer, resumed: true });
+    else COOP.emit("lobby");
   }
 
-  function leave(keepUi) {
-    if (COOP.link) safe(function () { COOP.link.close(); });
-    COOP.link = null; COOP.role = null; COOP.players = []; COOP.on = false;
-    if (!keepUi) lobbyClose();
-  }
-
-  function hostStart() {
-    var list = COOP.players.map(function (p) { return { slot: p.slot, name: p.name, hero: p.hero }; });
-    if (list.some(function (p) { return !p.hero; })) { st.msg = T("EVERYONE MUST PICK A FRIEND."); lobbyDraw(); return; }
-    var msg = { k: "start", players: list, diff: SETTINGS.data.difficulty };
+  api.pick = function (hero) {
+    if (COOP.on) return;
+    var mine = playerBySlot(COOP.me);
+    if (COOP.role === "host") { if (mine) { mine.hero = freeHero(hero, mine); mine.ready = true; lobbyBroadcast(); } }
+    else { if (COOP.joinInfo) COOP.joinInfo.hero = hero; sendUp({ k: "pick", hero: hero }); }
+  };
+  api.setReady = function (v) {
+    if (COOP.on || COOP.role !== "guest") return;
+    sendUp({ k: "ready", v: !!v });
+  };
+  api.kick = function (slot) {
+    if (COOP.role !== "host" || COOP.on) return;
+    var p = playerBySlot(slot);
+    if (!p || !p.peer) return;
+    COOP.link.send(p.peer, { k: "kicked" });
+    var peer = p.peer;
+    COOP.players = COOP.players.filter(function (x) { return x !== p; });
+    p.peer = null;
+    setTimeout(function () { COOP.link.drop(peer); }, 200);
+    lobbyBroadcast();
+  };
+  api.setSettings = function (patch) {
+    if (COOP.role !== "host" || COOP.on) return;
+    COOP.settings = cleanSettings(Object.assign({}, COOP.settings, patch));
+    lobbyBroadcast();
+  };
+  // can the host start? { ok, why }
+  api.canStart = function () {
+    if (COOP.role !== "host" || COOP.on) return { ok: false, why: "" };
+    if (COOP.players.some(function (p) { return !p.hero; })) return { ok: false, why: T("EVERYONE MUST PICK A FRIEND.") };
+    if (COOP.players.some(function (p) { return !p.ready; })) return { ok: false, why: T("WAITING FOR EVERYONE TO BE READY...") };
+    return { ok: true, why: "" };
+  };
+  api.start = function () {
+    var c = api.canStart();
+    if (!c.ok) return c.why;
+    var msg = { k: "start", players: publicList(), diff: COOP.settings.diff, timer: COOP.settings.timer };
     COOP.link.all(msg);
     begin(msg);
+    return "";
+  };
+  api.leave = function () { leave(); COOP.emit("lobby"); };
+  // leave a room whose game is running, back to the title
+  api.quit = function () { toTitle(); };
+  api.emote = function (e) {
+    if (!COOP.on || !(e >= 0 && e < COOP.EMOTES.length)) return;
+    var now = Date.now();
+    if (now - (COOP.lastEmote || 0) < 700) return;
+    COOP.lastEmote = now;
+    sendAll({ k: "emo", s: COOP.me, e: e });
+    COOP.emit("emote", { slot: COOP.me, e: e });
+  };
+
+  // a room that could not be kept: tell whoever is looking
+  function roomFail(text) { leave(); COOP.emit("error", { text: text }); }
+
+  function leave() {
+    COOP.reconnecting = false;
+    var l = COOP.link;
+    if (l && COOP.role === "host") safe(function () { l.all({ k: "closed" }); });     // the guests know at once that the room is over
+    COOP.link = null; COOP.role = null; COOP.players = []; COOP.on = false; COOP.code = ""; COOP.joinInfo = null; COOP.turn = null;
+    stopPings();
+    Object.keys(timers.away).forEach(function (k) { clearTimeout(timers.away[k]); });
+    timers.away = {};
+    if (l) safe(function () { l.close(); });
   }
+
+  /* ---- ping ---- */
+  function startPings() {
+    stopPings();
+    timers.ping = setInterval(function () {
+      if (COOP.role !== "host" || !COOP.link) return;
+      var t = performance.now();
+      COOP.players.forEach(function (p) { if (p.peer) COOP.link.send(p.peer, { k: "png", t: t }); });
+      COOP.link.all({ k: "pings", v: COOP.players.map(function (p) { return { slot: p.slot, ping: p.ping == null ? null : p.ping }; }) });
+      COOP.emit("lobby");
+    }, 2000);
+  }
+  function stopPings() { if (timers.ping) clearInterval(timers.ping); timers.ping = null; }
 
   /* ================================================================ the game starts */
   function activeScene() {
-    return game.scene.getScenes(true).filter(function (s) { return ["Sides", "Shade", "Boot"].indexOf(s.scene.key) < 0; })[0];
+    return game.scene.getScenes(true).filter(function (s) { return ["Sides", "Shade", "Boot", "Coop", "CoopHud"].indexOf(s.scene.key) < 0; })[0];
   }
 
   function begin(msg) {
-    COOP.players = msg.players.map(function (p) { return { slot: p.slot, name: p.name, hero: p.hero, peer: (playerBySlot(p.slot) || {}).peer }; });
+    var oldPeers = {};
+    COOP.players.forEach(function (p) { oldPeers[p.slot] = p; });
+    COOP.players = msg.players.map(function (p) {
+      var o = oldPeers[p.slot] || {};
+      return { slot: p.slot, name: p.name, hero: p.hero, ready: true, ping: p.ping == null ? null : p.ping, away: !!p.away, peer: o.peer, token: o.token };
+    });
     var mine = playerBySlot(COOP.me);
-    COOP.on = true; COOP.forfeit = {}; COOP.inq = []; COOP.peers = {}; COOP.sums = {}; COOP.turnNo = 0;
+    COOP.on = true; COOP.forfeit = {}; COOP.inq = []; COOP.peers = {}; COOP.sums = {}; COOP.turnNo = 0; COOP.turn = null; COOP.timedOut = {};
+    COOP.players.forEach(function (p) { if (p.away && p.hero) COOP.forfeit[p.hero] = true; });
+    COOP.settings = cleanSettings({ diff: msg.diff, timer: msg.timer });
     COOP.myDiff = SETTINGS.data.difficulty;
-    SETTINGS.data.difficulty = msg.diff || "normal";                    // everybody plays the host's difficulty (not saved)
+    SETTINGS.data.difficulty = COOP.settings.diff;                      // everybody plays the host's difficulty (not saved)
     var reg = game.registry;
     SAVE.fresh(reg, { leader: mine.hero, story: "junior" });
     reg.set("slot", null);                                              // nothing is saved while a room is open
-    lobbyClose();
+    COOP.emit("started");
     var s = activeScene();
+    if (!game.scene.getScene("CoopHud") && typeof CoopHud !== "undefined") game.scene.add("CoopHud", CoopHud);
+    if (game.scene.getScene("CoopHud") && !game.scene.isActive("CoopHud")) game.scene.start("CoopHud");
     goOrig(s, "Campus", { spawn: "building2" });
   }
 
   function toTitle() {
     var wasOn = COOP.on;
-    leave(false);
-    COOP.rng = null; COOP.inBattle = false;
+    leave();
+    COOP.rng = null; COOP.inBattle = false; COOP.stats = {};
     if (wasOn && COOP.myDiff) SETTINGS.data.difficulty = COOP.myDiff;
-    var s = activeScene();
     game.scene.getScenes(true).forEach(function (x) { if (["Sides", "Shade", "Boot"].indexOf(x.scene.key) < 0) game.scene.stop(x.scene.key); });
     game.scene.start("Title");
-  }
-
-  /* ================================================================ a little message on the screen */
-  function toast(text, bad) {
-    var d = document.createElement("div");
-    d.textContent = text;
-    d.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9500;padding:8px 14px;border:2px solid " +
-      (bad ? "#ff6a6a" : "#ffd866") + ";background:#22223a;color:#fff;font-family:" + (typeof LANG !== "undefined" ? LANG.FONT : "monospace") + ";font-size:14px;max-width:92vw;text-align:center";
-    document.body.appendChild(d);
-    setTimeout(function () { d.remove(); }, bad ? 6000 : 3000);
+    COOP.emit("lobby");
   }
 
   /* ================================================================ seeing each other on the map */
@@ -368,6 +474,7 @@ const COOP = {
     var s = activeScene();
     if (!s || !s.player || !s.makeActor || !s.cfg) { clearGhosts(); return; }
     var w = whereOf(s), now = Date.now();
+    COOP.where = w;
     // tell the others where I am
     var moved = Math.abs(s.player.x - lastX) + Math.abs(s.player.y - lastY) > 0.5;
     if (now - lastSend > (moved ? 80 : 600)) {
@@ -381,12 +488,13 @@ const COOP = {
     COOP.players.forEach(function (pl) {
       if (pl.slot === COOP.me) return;
       var p = COOP.peers[pl.slot], g = COOP.ghosts[pl.slot];
-      var here = p && p.w === w && now - (p.at || 0) < 4000;
+      var here = p && !pl.away && p.w === w && now - (p.at || 0) < 4000;
       if (!here) { if (g) { setGhost(g, false); } return; }
       if (!g || !g.img.active) {
         var a = s.makeActor(pl.hero, p.x, p.y, pl.name, s.cfg.scale);
         g = COOP.ghosts[pl.slot] = a;
         g.vx = 0; g.vy = 0; g.walk = 0; g.hero = pl.hero;
+        if (g.tag && g.tag.setColor) g.tag.setColor(COOP.CSS[pl.slot % COOP.CSS.length]);   // the name in the player's colour
       }
       setGhost(g, true);
       var k = 1 - Math.pow(0.0005, dt / 1000);                   // glide towards where they are
@@ -417,13 +525,26 @@ const COOP = {
       g.img.setFlipX(fd.flip);
     } else if (Math.abs(g.vx) > 0.05) g.img.setFlipX(g.vx < 0);
   }
+  // where a player's picture is on the screen right now (for the HUD): { x, y } in the game's own pixels, or null
+  COOP.screenPos = function (slot) {
+    var g = COOP.ghosts[slot], s = COOP.ghostScene;
+    if (slot === COOP.me) { var sc = activeScene(); g = sc && sc.player; s = sc; }
+    if (!g || !s || !s.cameras) return null;
+    var img = g.img || g;
+    if (img.visible === false) return null;
+    var cam = s.cameras.main;
+    return { x: (g.x - cam.scrollX) * cam.zoom, y: ((g.y - (g.lift || 30)) - cam.scrollY) * cam.zoom };
+  };
 
   /* ================================================================ fights */
   function enterBattle(scene, msg) {
     if (!scene || scene.scene.key === "Battle" || COOP.inBattle) return;
     COOP.inBattle = true; COOP.rngCount = 0;
     COOP.rng = mulberry(msg.seed);
-    COOP.battleParty = msg.party; COOP.inq = []; COOP.waitHero = null; COOP.turnNo = 0; COOP.sums = {};
+    COOP.battleParty = msg.party; COOP.inq = []; COOP.waitHero = null; COOP.turnNo = 0; COOP.sums = {}; COOP.turn = null; COOP.timedOut = {};
+    COOP.stats = {};
+    COOP.forfeit = {};                                                  // everybody who is here plays again
+    COOP.players.forEach(function (p) { if (p.away && p.hero) COOP.forfeit[p.hero] = true; });
     var reg = game.registry;
     COOP.saved = { recruited: reg.get("recruited"), equip: reg.get("equip"), drink: reg.get("drink") };
     reg.set("recruited", msg.party.slice());
@@ -441,6 +562,8 @@ const COOP = {
   }
 
   function mineTurn(hero) { var p = playerOfHero(hero); return !!p && p.slot === COOP.me; }
+  function battleScene() { return game.scene.getScenes(true).filter(function (x) { return x.scene.key === "Battle"; })[0]; }
+  function stat(slot) { return COOP.stats[slot] || (COOP.stats[slot] = { dmg: 0, taken: 0 }); }
 
   // a friend's player is not here: the turn passes
   function skipTurn(s, h) {
@@ -474,11 +597,12 @@ const COOP = {
   // play the action of a friend whose player is somebody else
   function drain() {
     if (!COOP.inBattle || !COOP.waitHero) return;
-    var s = game.scene.getScenes(true).filter(function (x) { return x.scene.key === "Battle"; })[0];
+    var s = battleScene();
     if (!s) return;
     var hero = s.heroes.find(function (h) { return h.id === COOP.waitHero; });
     if (!hero) return;
-    var i = COOP.inq.findIndex(function (m) { return m.h === hero.id; });
+    COOP.inq = COOP.inq.filter(function (m) { return m.n === undefined || m.n >= COOP.turnNo; });      // old turns are over
+    var i = COOP.inq.findIndex(function (m) { return m.h === hero.id && (m.n === undefined || m.n === COOP.turnNo); });
     var a = null;
     if (i >= 0) { a = COOP.inq[i].a; COOP.inq.splice(i, 1); }
     else if (COOP.forfeit[hero.id]) a = { t: "wait" };
@@ -512,7 +636,62 @@ const COOP = {
     toast(T("OUT OF SYNC! LEAVE THE ROOM AND JOIN AGAIN."), true);
   }
 
-  function sendAct(h, a) { sendAll({ k: "act", s: COOP.me, h: h, a: a }); }
+  function sendAct(h, a) {
+    if (a && (a.t === "skill" || a.t === "wait") && COOP.turn && COOP.turn.hero === h) COOP.turn.done = true;
+    sendAll({ k: "act", s: COOP.me, h: h, a: a, n: COOP.turnNo });
+  }
+
+  /* ---- the turn timer ---- */
+  // every screen counts the same turn. The owner ends their own turn when it runs out; if the owner's screen does not answer,
+  // the host ends it for everybody a few seconds later ("tout").
+  function armTimer(s, h) {
+    COOP.turn = null;
+    var secs = COOP.settings.timer;
+    var p = playerOfHero(h.id);
+    if (!secs || !p || (COOP.forfeit[h.id] && p.slot !== COOP.me)) { COOP.emit("turn"); return; }
+    COOP.turn = { hero: h.id, slot: p.slot, n: COOP.turnNo, start: Date.now(), ends: Date.now() + secs * 1000, done: false, termSeen: false, fired: false };
+    COOP.emit("turn");
+  }
+  function autoWait(s, h) {
+    if (!COOP.turn || COOP.turn.done) return;
+    COOP.turn.done = true;
+    safe(function () { s.clearMenu(); s.overlay.clear(); s.mode = "none"; });
+    sendAct(h.id, { t: "wait" });
+    toast(T("OUT OF TIME! THE TURN IS OVER."), true);
+    s.endTurn(); s.nextTurn();
+  }
+  function onTout(msg) {
+    if (!COOP.inBattle || COOP.timedOut[msg.n] || msg.n !== COOP.turnNo) return;
+    COOP.timedOut[msg.n] = true;
+    var s = battleScene();
+    if (!s) return;
+    if (mineTurn(msg.h)) {
+      var h = s.heroes.find(function (x) { return x.id === msg.h; });
+      if (h && COOP.turn && !COOP.turn.done) autoWait(s, h);
+    } else {
+      COOP.inq.push({ k: "act", h: msg.h, a: { t: "wait" }, n: msg.n });
+      drain();
+    }
+  }
+  function tick() {
+    var t = COOP.turn;
+    if (!t || !COOP.inBattle) return;
+    var now = Date.now();
+    var s = battleScene();
+    if (!s || s.ended) { COOP.turn = null; return; }
+    if (now > t.ends && !t.fired && t.slot === COOP.me && !t.done) {
+      t.fired = true;
+      var h = s.heroes.find(function (x) { return x.id === t.hero; });
+      if (h && s.actingHero === h) autoWait(s, h);
+    }
+    if (now > t.ends + 4000 && COOP.role === "host" && !t.termSeen && !t.done && !COOP.timedOut[t.n]) {
+      var me = t.slot === COOP.me;
+      if (!me) {
+        COOP.link.all({ k: "tout", h: t.hero, n: t.n });
+        handle({ k: "tout", h: t.hero, n: t.n });
+      }
+    }
+  }
 
   /* ================================================================ hooking into the game */
   function install() {
@@ -536,6 +715,7 @@ const COOP = {
     // 2. presence on the map
     var lastT = 0;
     game.events.on("prerender", function () { var n = performance.now(); var d = n - lastT; lastT = n; safe(function () { presence(n, d); }); });
+    timers.tick = setInterval(function () { safe(tick); }, 250);
 
     // 3. the fight
     var B = BattleScene.prototype;
@@ -548,7 +728,8 @@ const COOP = {
         s.events.once("shutdown", function () {
           var reg = game.registry;
           if (COOP.saved) { reg.set("recruited", COOP.saved.recruited); reg.set("equip", COOP.saved.equip); reg.set("drink", COOP.saved.drink); COOP.saved = null; }
-          COOP.rng = null; COOP.inBattle = false; COOP.waitHero = null; COOP.inq = [];
+          COOP.rng = null; COOP.inBattle = false; COOP.waitHero = null; COOP.inq = []; COOP.turn = null;
+          COOP.emit("turn");
         });
       }
       return r;
@@ -559,9 +740,15 @@ const COOP = {
       COOP.turnNo++;
       var v = hashOf(this);
       if (COOP.role === "host") sumGot({ n: COOP.turnNo, s: 0, v: v }); else sendUp({ k: "sum", n: COOP.turnNo, v: v });
-      if (COOP.forfeit[h.id] && !mineTurn(h.id)) return skipTurn(this, h);
+      if (COOP.forfeit[h.id] && !mineTurn(h.id)) { COOP.turn = null; COOP.emit("turn"); return skipTurn(this, h); }
+      armTimer(this, h);
       if (mineTurn(h.id)) return oStart.apply(this, arguments);
       return waitFor(this, h);
+    };
+    var oEnd = B.endTurn;
+    B.endTurn = function () {
+      if (this.coop && COOP.turn) { COOP.turn = null; COOP.emit("turn"); }
+      return oEnd.apply(this, arguments);
     };
     var oMenu = B.showTurnMenu;
     B.showTurnMenu = function (h) {
@@ -609,6 +796,34 @@ const COOP = {
       }
       return oUse.apply(this, arguments);
     };
+    // the little scoreboard of a fight: who hit how hard, who took what
+    var oDmg = B.dmgEnemy;
+    B.dmgEnemy = function (e, n, opt) {
+      var before = e ? e.hp : 0, who = this.actingHero;
+      var r = oDmg.apply(this, arguments);
+      if (this.coop && e && who) { var p = playerOfHero(who.id); if (p) stat(p.slot).dmg += Math.max(0, before - e.hp); }
+      return r;
+    };
+    var oHurt = B.hurt;
+    B.hurt = function (h) {
+      var before = h ? h.hp : 0;
+      var r = oHurt.apply(this, arguments);
+      if (this.coop && h) { var p = playerOfHero(h.id); if (p) stat(p.slot).taken += Math.max(0, before - h.hp); }
+      return r;
+    };
+    function result(s, win) {
+      var rows = COOP.players.filter(function (p) { return p.hero; }).map(function (p) {
+        var x = stat(p.slot);
+        return { slot: p.slot, name: p.name, hero: p.hero, dmg: x.dmg, taken: x.taken };
+      });
+      var mvp = rows.slice().sort(function (a, b) { return b.dmg - a.dmg; })[0];
+      COOP.emit("result", { win: win, rows: rows, mvp: mvp && mvp.dmg > 0 ? mvp.slot : -1 });
+    }
+    var oVictory = B.victory;
+    B.victory = function () { if (this.coop && !this.testFight) safe(function () { result(this, true); }.bind(this)); return oVictory.apply(this, arguments); };
+    var oDefeat = B.defeat;
+    B.defeat = function () { if (this.coop && !this.testFight) safe(function () { result(this, false); }.bind(this)); return oDefeat.apply(this, arguments); };
+
     // what is not online yet
     var oBlocked = B.blockedReason;
     B.blockedReason = function (h, s) {
@@ -621,10 +836,26 @@ const COOP = {
       var oItems = LOOT.items;
       LOOT.items = function () { return COOP.inBattle ? [] : oItems.apply(this, arguments); };
     }
+
+    // an invite link opens the lobby on the JOIN page
+    var m = /[?&]room=([A-Za-z0-9]{3,8})/.exec(location.search);
+    if (m) {
+      var tries = 0;
+      (function waitTitle() {
+        var t = game.scene.getScene("Title");
+        if (t && game.scene.isActive("Title") && t.menu) { COOP.open(t, { code: NET.clean(m[1]) }); return; }
+        if (tries++ < 120) setTimeout(waitTitle, 250);
+      })();
+    }
   }
 
-  // the title menu opens the lobby
-  COOP.open = function (title) { lobbyOpen(title); };
+  // the title menu opens the lobby (coop-ui.js)
+  COOP.open = function (title, data) {
+    COOP.scene = title;
+    if (!game.scene.getScene("Coop") && typeof CoopScene !== "undefined") game.scene.add("Coop", CoopScene);
+    if (!game.scene.getScene("Coop")) { toast(T("CO-OP IS NOT AVAILABLE."), true); return; }
+    UI.go(title, "Coop", data || {});
+  };
 
   // install when the game exists (main.js creates it after this file loads)
   var tries = 0;
