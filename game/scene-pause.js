@@ -25,7 +25,7 @@ class PauseMenu {
     this.sections = this.app
       ? [this.app]
       : opt.mode === "world"
-        ? ["RESUME", "CONTROLS", "SETTINGS", "SAVE GAME", "QUIT TO TITLE"]
+        ? ["RESUME", "CONTROLS", "SETTINGS", "SAVE GAME", "QUIT TO TITLE"].filter(function (n) { return !(n === "SAVE GAME" && typeof COOP !== "undefined" && COOP.on); })
         : ["RESUME", "PARTY", "BAG", "MUSIC", "CONTROLS", "SETTINGS"].concat(opt.onRun ? ["RUN AWAY"] : []);
     this.setSel = 0;
     this.sub = null;          // the menu on the SETTINGS or QUESTS page

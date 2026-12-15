@@ -54,6 +54,7 @@ const NET = {
       link.code = NET.makeCode();
       peer = new Peer(NET.PREFIX + link.code);
       peer.on("open", function () { ready(null); });
+      peer.on("disconnected", function () { if (!closed) { try { peer.reconnect(); } catch (x) { } } });   // the broker dropped us; the players stay connected
       peer.on("error", function (e) {
         if (e && e.type === "unavailable-id" && tries++ < 4) { try { peer.destroy(); } catch (x) { } open(); return; }
         if (!closed && link.onerror) link.onerror(String((e && e.type) || e));
@@ -96,10 +97,11 @@ const NET = {
         conn.on("error", function () { fail("Could not connect to that room."); });
         setTimeout(function () { if (!done) { fail("No answer from that room. Is the code right?"); link.close(); } }, 12000);
       });
+      peer.on("disconnected", function () { if (!closed && !peer.destroyed) { try { peer.reconnect(); } catch (x) { } } });
       peer.on("error", function (e) {
         var t = e && e.type;
         if (!done) fail(t === "peer-unavailable" ? "No room with that code." : "Could not connect (" + t + ").");
-        else if (!closed && link.onclose) link.onclose();
+        // once connected, only the data link closing ends the game (conn "close" above); broker hiccups do not
       });
     });
     return link;

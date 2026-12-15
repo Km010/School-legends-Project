@@ -34,6 +34,7 @@ const SAVE = {
   },
 
   write: function (n, state) {
+    if (typeof COOP !== "undefined" && COOP.on) return false;      // an online room never touches the saved games
     try {
       var data = Object.assign({ v: 1, savedAt: Date.now() }, state);
       localStorage.setItem(this.KEY + n, JSON.stringify(data));

@@ -98,6 +98,7 @@ const COOP = {
     if (msg.k === "welcome") COOP.me = msg.slot;
     else if (msg.k === "lobby") { COOP.players = msg.players; lobbyDraw(); }
     else if (msg.k === "full") lobbyFail(T("THE ROOM IS FULL."));
+    else if (msg.k === "started") lobbyFail(T("THE GAME HAS ALREADY STARTED."));
     else handle(msg);
   }
 
@@ -258,6 +259,7 @@ const COOP = {
       st.view = "room"; lobbyDraw();
     });
     link.onjoin = function (peer) {
+      if (COOP.on) { link.send(peer, { k: "started" }); return; }    // the game has begun: no new players
       var used = {};
       COOP.players.forEach(function (p) { used[p.slot] = true; });
       var slot = 1; while (used[slot]) slot++;
@@ -270,7 +272,10 @@ const COOP = {
       if (COOP.on) { COOP.players = COOP.players.filter(function (x) { return x !== p; }); COOP.link.all({ k: "gone", slot: p.slot }); gone2(p); }
       else { COOP.players = COOP.players.filter(function (x) { return x !== p; }); lobbyBroadcast(); }
     };
-    link.onerror = function (t) { lobbyFail(T("CONNECTION PROBLEM.") + " " + t); };
+    link.onerror = function (t) {
+      if (st.view !== "connecting") { if (window.console) console.warn("coop", "net", t); return; }   // a hiccup once the room is open must not close it
+      lobbyFail(T("CONNECTION PROBLEM.") + " " + t);
+    };
     COOP.link = link;
   }
   // the host's own bookkeeping when a guest drops (the others get "gone")
@@ -331,11 +336,20 @@ const COOP = {
     goOrig(s, "Campus", { spawn: "building2" });
   }
 
-  function toTitle() {
+  // everything of the room is let go (the link, the fight state, the difficulty of the host)
+  function closeRoom() {
     var wasOn = COOP.on;
-    leave(false);
-    COOP.rng = null; COOP.inBattle = false;
-    if (wasOn && COOP.myDiff) SETTINGS.data.difficulty = COOP.myDiff;
+    leave(true);
+    if (COOP.saved) { var reg = game.registry; reg.set("recruited", COOP.saved.recruited); reg.set("equip", COOP.saved.equip); reg.set("drink", COOP.saved.drink); COOP.saved = null; }
+    COOP.rng = null; COOP.inBattle = false; COOP.waitHero = null; COOP.inq = []; COOP.peers = {}; COOP.forfeit = {};
+    clearGhosts();
+    if (wasOn && COOP.myDiff) { SETTINGS.data.difficulty = COOP.myDiff; COOP.myDiff = null; }
+    window.COOP_UI_OPEN = false;
+  }
+
+  function toTitle() {
+    closeRoom();
+    if (box) box.style.display = "none";
     var s = activeScene();
     game.scene.getScenes(true).forEach(function (x) { if (["Sides", "Shade", "Boot"].indexOf(x.scene.key) < 0) game.scene.stop(x.scene.key); });
     game.scene.start("Title");
@@ -429,6 +443,7 @@ const COOP = {
     reg.set("recruited", msg.party.slice());
     reg.set("equip", {}); reg.set("drink", null);
     clearGhosts();
+    if (typeof PHONE !== "undefined" && PHONE.el) safe(function () { PHONE.close(); });      // a phone left open must not cover the fight
     goOrig(scene, "Battle", msg.data);
   }
 
@@ -519,6 +534,7 @@ const COOP = {
     // 1. fights start on every screen, from the host only
     goOrig = UI.go;
     UI.go = function (scene, key, data) {
+      if (COOP.on && key === "Title") closeRoom();                    // quit to title: leave the room too
       if (COOP.on && key === "Battle" && !COOP.inBattle) {
         if (COOP.role === "host") return hostBattle(scene, data);
         return;                                                      // a guest's own fight trigger does nothing
