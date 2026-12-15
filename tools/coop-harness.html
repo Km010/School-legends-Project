@@ -6,11 +6,12 @@
   tried and tested without PeerJS or several computers.
   Serve the repository root:  python -m http.server 8766   then open  http://localhost:8766/tools/coop-harness.html?n=3
   In the browser console / javascript tool:  G(0) is the first game window, G(1) the second ...  e.g. G(0).COOP.api.host("Mick", cb)
-  Add  &lang=th  for Thai.  &real=1  uses the real PeerJS wire instead (needs the internet).
+  Add  &lang=th  for Thai, &big=1 to draw game 0 large and the others small below it.  &real=1  uses the real PeerJS wire instead (needs the internet).
 -->
 <style>
   html, body { margin: 0; background: #05060d; height: 100%; }
   #g { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 3px; width: 100vw; }
+  .big #f0 { grid-column: 1 / -1; }
   iframe { width: 100%; aspect-ratio: 1066 / 600; border: 0; background: #0b1020; display: block; }
 </style>
 <div id="g"></div>
@@ -19,6 +20,7 @@
   var n = Math.max(1, Math.min(5, +q.get("n") || 3));
   var cols = Math.min(n, +q.get("cols") || (n > 4 ? 3 : (n > 1 ? 2 : 1)));
   document.getElementById("g").style.setProperty("--cols", cols);
+  if (q.get("big")) document.getElementById("g").className = "big";      // &big=1 : the first game is drawn large, the others small below it
   window.G = function (i) { return document.getElementById("f" + i).contentWindow; };
   var settings = { gfx: "low", gfxAuto: false, music: 0, sfx: false };
   if (q.get("lang") === "th") settings.lang = "th";
@@ -29,4 +31,55 @@
     f.id = "f" + i;
     document.getElementById("g").appendChild(f);
   }
+
+  // little helpers for tests (the games run slowly in a hidden browser pane, so everything waits and polls)
+  window.T = {
+    n: n,
+    scenes: function (i) { return G(i).eval("game.scene.getScenes(true).map(function(s){return s.scene.key}).join('+')"); },
+    ev: function (i, code) { return G(i).eval(code); },
+    sleep: function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); },
+    // wait until every game shows scene `key` (or ms is up)
+    until: async function (key, ms) {
+      var t0 = Date.now();
+      while (Date.now() - t0 < (ms || 30000)) {
+        var ok = true;
+        for (var i = 0; i < n; i++) { try { if (T.scenes(i).indexOf(key) < 0) ok = false; } catch (e) { ok = false; } }
+        if (ok) return true;
+        await T.sleep(500);
+      }
+      return false;
+    },
+    errors: function () {
+      var out = [];
+      for (var i = 0; i < n; i++) { try { out.push(G(i).__errs || []); } catch (e) { out.push(["no window"]); } }
+      return out;
+    },
+    // catch page errors in every game
+    watch: function () {
+      for (var i = 0; i < n; i++) { var w = G(i); w.__errs = []; w.addEventListener("error", function (e) { this.__errs.push(e.message); }.bind(w)); w.addEventListener("unhandledrejection", function (e) { this.__errs.push("rejection " + e.reason); }.bind(w)); }
+    },
+    // open the lobby in every game (from the title)
+    openLobbies: function () { for (var i = 0; i < n; i++) G(i).eval("COOP.open(game.scene.getScene('Title'))"); },
+    // game 0 hosts, the others join; names[i] is the name of game i. Returns the room code.
+    room: async function (names) {
+      var s0 = G(0).eval("game.scene.getScene('Coop')");
+      s0.name = names[0]; s0.doHost();
+      var t0 = Date.now();
+      while (!G(0).eval("COOP.code") && Date.now() - t0 < 10000) await T.sleep(300);
+      var code = G(0).eval("COOP.code");
+      for (var i = 1; i < n; i++) { var s = G(i).eval("game.scene.getScene('Coop')"); s.name = names[i]; s.code = code; s.doJoin(); }
+      t0 = Date.now();
+      while (Date.now() - t0 < 25000) {
+        if (G(0).eval("COOP.players.length") === n) break;
+        await T.sleep(400);
+      }
+      return code;
+    },
+    // everybody ready, host starts (through the API, like the buttons do)
+    go: function (opts) {
+      for (var i = 1; i < n; i++) G(i).eval("COOP.api.setReady(true)");
+      if (opts) G(0).eval("COOP.api.setSettings(" + JSON.stringify(opts) + ")");
+      return new Promise(function (res) { setTimeout(function () { res(G(0).eval("COOP.api.start()")); }, 1500); });
+    }
+  };
 </script>

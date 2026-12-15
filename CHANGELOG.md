@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.1.1
+- Co-op lobby: the arrows of the difficulty and timer pickers pointed the wrong way (fixed). Test page got helpers.
+
 ## 1.1.0
 Online co-op (up to 5 players, each on their own device), redesigned:
 - A pixel-art lobby on the title menu (CO-OP ONLINE): host a room or join with a code or an invite link, friend picker, seat cards with READY and connection bars, difficulty and turn timer chosen by the host, kick, copy link.

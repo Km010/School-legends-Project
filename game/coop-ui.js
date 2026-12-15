@@ -1048,7 +1048,7 @@ class CoopScene extends Phaser.Scene {
       g.fillStyle(acol, 1);
       for (var k = 0; k < 5; k++) {
         var hh = 4 + k * 4;
-        g.fillRect(tip - d * (4 - k) * 4 + (d < 0 ? 0 : 0), it.cy - hh / 2, 4, hh);
+        g.fillRect(tip - d * k * 4, it.cy - hh / 2, 4, hh);
       }
     });
     var v, col = "#ffffff";
