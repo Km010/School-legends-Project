@@ -298,11 +298,36 @@ const QUESTS = {
   },
 
   // the BIG BOSS app on the phone: ring him up (a missed call first, then a hint about what to do next)
+  // How many times you rang him lately. Calls count when they are close together (within ANGER.gap ms);
+  // 3rd = annoyed, 4th = angry warning, 5th = he switches the phone off for ANGER.off ms. Not saved: a new session starts calm.
+  ANGER: { gap: 120000, off: 90000, n: 0, last: 0, until: 0 },
+
+  anger: function () {
+    var A = QUESTS.ANGER, now = Date.now();
+    if (now < A.until) return "closed";
+    if (A.until) { A.until = 0; A.n = 0; A.last = 0; return "cooled"; }
+    if (now - A.last > A.gap) A.n = 0;
+    A.n++;
+    A.last = now;
+    if (A.n >= 5) { A.until = now + A.off; return "off"; }
+    if (A.n === 4) return "angry";
+    if (A.n === 3) return "annoyed";
+    return "calm";
+  },
+
   dial: function (scene) {
     var reg = scene.registry;
     var q = QUESTS.state(reg);
     if (q.missed) return QUESTS.pickUp(scene, q.missed, true);
+    var mood = QUESTS.anger();
+    if (mood === "closed") { SND.sfx("error"); return scene.toast(D.sugus.dialClosed); }
+    if (mood === "off") { SND.sfx("error"); VOICE.say("sugus", "job"); return scene.openDialog(D.sugus.dialOff); }
+    if (mood === "angry") { SND.sfx("error"); VOICE.say("sugus", "job"); return scene.openDialog([D.sugus.dialHello].concat(D.sugus.dialAngry)); }
+    if (mood === "annoyed") { VOICE.say("sugus", "job"); return scene.openDialog([D.sugus.dialHello, D.sugus.dialAnnoyed]); }
     var lines;
+    if (mood === "cooled") lines = [D.sugus.dialCool];
+    else lines = null;
+    if (lines) { VOICE.say("sugus", "job"); return scene.openDialog(lines); }
     if (!q.met) {
       lines = [D.sugus.dialHello, D.sugus.dialStranger];
     } else if (!q.shades && QUESTS.main(reg).every(function (m) { return m.done; })) {

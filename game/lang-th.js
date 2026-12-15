@@ -1433,5 +1433,13 @@ window.TH_TEXT = {
   "ALREADY GOLDEN": "เป็นทองคำอยู่แล้ว",
   "GOLDEN BODY: HALF DAMAGE, CANNOT WALK": "ร่างทองคำ: โดนลดครึ่ง เดินไม่ได้",
   "GOLDEN BODY: TOO HEAVY TO WALK": "ร่างทองคำ: หนักเกินกว่าจะเดิน",
+  "You again? I just told you. Go and do it.": "มาอีกแล้วเหรอ? เพิ่งบอกไปนะ ไปทำซะ",
+  "STOP CALLING ME!": "เลิกโทรมาซักที!",
+  "I am the BIG BOSS. I am BUSY SITTING. Do you know how hard sitting is?!": "พี่คือบิ๊กบอส พี่กำลังยุ่งกับการนั่ง รู้มั้ยว่านั่งมันยากแค่ไหน?!",
+  "One more call and I switch this phone OFF.": "โทรมาอีกครั้งเดียว พี่ปิดเครื่องเลยนะ",
+  "BIG BOSS slams the phone down.": "บิ๊กบอสกระแทกหูโทรศัพท์ลง",
+  "That is it. Phone OFF. Come back later. Maybe I will cool down.": "พอแล้ว ปิดเครื่อง ไว้ค่อยมาใหม่ เดี๋ยวพี่ก็ใจเย็นลงเอง",
+  "The phone is off. BIG BOSS is still angry.": "ปิดเครื่องอยู่ บิ๊กบอสยังโมโหอยู่",
+  "...Fine. The phone is on again. Do not do that again.": "...ก็ได้ เปิดเครื่องแล้ว อย่าทำแบบนั้นอีกนะ",
   "GOLD": "ทอง"
 };

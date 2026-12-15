@@ -741,7 +741,20 @@ window.GAME_DATA = {
     dialMissed: "Sugus: Yes! I called you. Listen.",
     dialStranger: "Sugus: Who is this? Come and talk to me first. Building 2, floor 3, beside room 233.",
     dialReward: "Sugus: Come to my chair. I have something for you.",
-    dialSide: "Sugus: And my job? Done? Then come and tell me."
+    dialSide: "Sugus: And my job? Done? Then come and tell me.",
+    // ringing him again and again: annoyed, then angry, then he switches the phone off for a while
+    dialAnnoyed: "Sugus: You again? I just told you. Go and do it.",
+    dialAngry: [
+      "Sugus: STOP CALLING ME!",
+      "Sugus: I am the BIG BOSS. I am BUSY SITTING. Do you know how hard sitting is?!",
+      "Sugus: One more call and I switch this phone OFF."
+    ],
+    dialOff: [
+      "BIG BOSS slams the phone down.",
+      "Sugus: That is it. Phone OFF. Come back later. Maybe I will cool down."
+    ],
+    dialClosed: "The phone is off. BIG BOSS is still angry.",
+    dialCool: "Sugus: ...Fine. The phone is on again. Do not do that again."
   },
 
   // side quests, done in this order. Report back to Sugus for the reward.
