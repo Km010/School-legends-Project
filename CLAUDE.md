@@ -14,7 +14,7 @@ The website is updated by uploading the whole `game/` folder to Netlify, then pr
 - Heroes are real friends: do not change their names, dialogue or personalities.
 - Keep the text-grid pixel-art style.
 - Add Thai text in `game/lang-th.js` for every new on-screen English string.
-- After changing any script, raise the `?v=` number on all script tags in `game/index.html`.
+- After changing any script, bump the version (`python3 tools/bump-version.py X.Y.Z`; rules in `CHANGELOG.md`) and add a line to the changelog. Never edit the `?v=` tags by hand.
 
 ## Preview
 

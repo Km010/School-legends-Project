@@ -71,7 +71,7 @@ class TitleScene extends Phaser.Scene {
     this.buildLogo();
     this.buildCast();
 
-    UI.text(this, 44 - DX, H - 22, "PROTOTYPE v0.2", 8, "#5d6a90", { raw: true });
+    UI.text(this, 44 - DX, H - 22, "v" + GAME_VERSION, 8, "#5d6a90", { raw: true });
     this.notice = UI.text(this, 400, 566, "", 10, "#ff9b9b").setOrigin(0.5);
 
     this.showMain();

@@ -192,14 +192,14 @@ const QUESTS = {
       if (side.id === "drink") reg.set("drink", null);          // the Boss drinks it
       if (side.reward.gold) reg.set("gold", reg.get("gold") + side.reward.gold);
       Object.keys(side.reward.items || {}).forEach(function (id) { LOOT.add(reg, id, side.reward.items[id]); });
-      QUESTS.set(reg, { side: q.side + 1, active: false, dome: false, canteen: false, read: false });
+      QUESTS.set(reg, { side: q.side + 1, active: false, dome: false, canteen: false, read: false, track: "main", pick: false });   // job handed in: the arrow goes back to the story
       if (D.quests[q.side + 1]) lines.push(D.sugus.moreJobs);
       scene.refreshHud();
     } else if (side && q.active) {
       lines = [side.wait];
     } else if (side) {
       lines = side.ask;
-      QUESTS.set(reg, { active: true });
+      QUESTS.set(reg, { active: true, track: "side", pick: true });   // a job you just took: the arrow leads to it
     } else {
       lines = [D.sugus.noJobs];
     }
