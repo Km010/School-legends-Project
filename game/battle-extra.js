@@ -543,7 +543,7 @@ Object.assign(BattleScene.prototype, {
     // squares Keano can really walk to (tables and enemies in the way count), nearest to him first
     var spots = this.reachFor(h, 12)
       .filter(function (t) { return t.d >= 1 && GRID.dist(e, t) >= 1 && GRID.dist(e, t) <= 2 && !self.towerAt(t.c, t.r); })
-      .map(function (t) { return { t: t, k: t.d + Math.random() * 0.9 }; })
+      .map(function (t) { return { t: t, k: t.d + BRNG() * 0.9 }; })
       .sort(function (a, b) { return a.k - b.k; });
     if (!spots.length) {         // the room is full: the nearest free square at all
       spots = GRID.all()
