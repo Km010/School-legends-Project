@@ -1079,3 +1079,538 @@ ART.build = function (scene) {
     }
   });
 };
+
+/* ================================================================ side views, drawn by hand (frames.js animates them)
+   One per character who walks or fights, facing LEFT (frames.js mirrors it for the right). Each has:
+     rows   the body from the side WITHOUT the near arm: the same width and number of rows as the front picture above
+     legs   other leg rows: stride (walking), lift (passing step, jump), kick
+     arm    the near arm, painted by the code: x,y shoulder, len, w thickness, sleeve length, c/d sleeve, s/S skin
+     far    the other arm behind the body (false = none; left out = a copy)
+     item   something held in the near hand    eyes/lid: the pixels that close when blinking
+   A character without an entry here gets an automatic side view. */
+ART.side = {};
+
+ART.side.pk = {
+  rows: [
+    "....h.hh.h....",
+    "...hHHhhhhh...",
+    "..hhHhhhhhhh..",
+    "...hssshhhhh..",
+    "...skssshhhh..",
+    "..sssssSshhh..",
+    "...sRxsssh....",
+    "....sssSS.....",
+    "....rrrrrR....",
+    "...Qrrrrrrr...",
+    "...rrrrrrrR...",
+    "...rrrrrrrR...",
+    "....rrrrrR....",
+    "....bbbbbB....",
+    ".....bbbB.....",
+    "...Jkkkkk....."
+  ],
+  legs: {
+    stride: ["...bbb..BBB...", "..Jkk.....kk.."],
+    lift:   [".....bbbBB....", "....Jkk......."],
+    kick:   [".kkbbbbB......", "......BBkk...."]
+  },
+  arm: { x: 6, y: 9, len: 4, w: 2, sleeve: 2, c: "r", d: "R" },
+  eyes: [[4, 4]], lid: "S"
+};
+
+// Peach: black side-swept hair, green high-collar Chinese jacket, gold knot buttons at the front edge, tea cup.
+ART.side.peach = {
+  rows: [
+    "....hhhhhh....",
+    "...hhHHHhhh...",
+    "..hHHhhhhhhh..",
+    ".hhhhhhfhhhh..",
+    "...fkfffhhhh..",
+    "..fffffqfhhh..",
+    "...fxxfffhh...",
+    "....ffqqGG....",
+    "....yGGGGg....",
+    "...ygggggGG...",
+    "...GgggggGG...",
+    "...ygggggGG...",
+    "....ygggGG....",
+"....bbbbBB....",
+".....bbBB.....",
+"...Jkkkkk....."
+  ],
+  legs: {
+    stride: ["...bbb..BBB...", "..Jkk.....kk.."],
+    lift:   [".....bbbBB....", "....Jkk......."],
+    kick:   [".kkbbbbB......", "......BBkk...."]
+  },
+  far: false,
+  arm: { x: 6, y: 9, len: 3, w: 2, sleeve: 3, c: "G", d: "G", s: "f", S: "q" },
+  item: { rows: ["TTT", "www", ".w."], dx: -2, dy: -2 },     // tea cup
+  eyes: [[4, 4]], lid: "q"
+};
+
+// Duke: quiff that juts forward, grey jacket, the glowing Reio arm near us, the huge muscle arm behind his back, gold sneakers.
+ART.side.duke = {
+  rows: [
+    ".hHHHhhhh.....",
+    "hHHhhhhhhhh...",
+    ".hhhssshhhhh..",
+    "...skssshhhh..",
+    "..sssssSshhh..",
+    "...sxxsssh....",
+    ".....sSSS.....",
+    "....wcsSmm....",
+    "....cccmmmM...",
+    "...ccmmmmmM...",
+    "...cmmmmmmM...",
+    "...mmmmmmMM...",
+    "....mmmmmMM...",
+    "....bbbbbBB...",
+    ".....bbBB.....",
+    "...zyyOyO....."
+  ],
+  legs: {
+    stride: ["...bbb..BBBB..", "..zyy.....yO.."],
+    lift:   [".....bbbBB....", "....zyO......."],
+    kick:   [".yybbbbB......", ".z....BByO...."]
+  },
+  arm: { x: 7, y: 8, len: 3, w: 3, sleeve: 1, c: "m", d: "M", s: "s", S: "S", line: "N" },
+  far: { x: 11, y: 9, len: 4, w: 2, sleeve: 1, c: "M", d: "M", s: "l", S: "l" },
+  item: { rows: ["NdsssSN.", "NsssssSN", "NDsDsDSN", ".NNNNNN."], dx: -3, dy: -1 },   // the huge fist
+  eyes: [[4, 3]], lid: "S"
+};
+
+// Meily: very long dark hair down her back, fair skin, white robe with pink trim, a sliver of the gold cross at the front.
+ART.side.meily = {
+  rows: [
+    "....hHHhhh....",
+    "...hHHhhhhh...",
+    "..hHhhhhhhhh..",
+    "..hfffhhhhhh..",
+    "...fkfffhhhh..",
+    "..fffqffhhhhh.",
+    "...fppffhhhhh.",
+    "....fffqhhhhh.",
+    "....pppphhhhh.",
+    "...wywwwwhhhh.",
+    "...yywwwwhhhh.",
+    "...wywwwwhhh..",
+    "...pwwwwwwhh..",
+    "...wwwwwwwhh..",
+    "...IppppppPP..",
+    "....ffqq......"
+  ],
+  legs: {
+    stride: ["...fq....qq..."],
+    lift:   [".....ffq......"],
+    kick:   ["..fq.....qq..."]
+  },
+  far: false,
+  arm: { x: 6, y: 9, len: 4, w: 2, sleeve: 3, c: "A", d: "V", s: "f", S: "q" },
+  eyes: [[4, 4]], lid: "q"
+};
+
+// Khaohom: long dark hair with the purple streak on this side, purple dress, tiny skull at the front, pink pouch on her hip.
+ART.side.khaohom = {
+  rows: [
+    "....hHHhhh....",
+    "...hHHhhuhh...",
+    "..hHhhhhuhhh..",
+    "..hfffhhhuhh..",
+    "...fkfffhuhh..",
+    "..fffqffhhuhh.",
+    "...fppffhhuhh.",
+    "....fffqhhuhh.",
+    "....UUUuhhhhh.",
+    "...UUUUUhhhhh.",
+    "...UUUUUUhhh..",
+    "...UwwwUUUppK.",
+    "...UwkwUUUpyK.",
+    "...uUUUUUUKK..",
+    "...ZuuuuuuUU..",
+    "....JJkk......"
+  ],
+  legs: {
+    stride: ["..Jkk......kk."],
+    lift:   [".....Jkk......"],
+    kick:   ["..kk.....kk..."]
+  },
+  far: false,
+  arm: { x: 7, y: 9, len: 4, w: 2, sleeve: 2, c: "u", d: "K", s: "f", S: "q" },
+  eyes: [[4, 4]], lid: "q"
+};
+
+// ---- First: neat fringe, glasses, headphones round his neck, round build, orange shirt with a pink heart ----
+ART.side.first = {
+  rows: [
+    "....hHHhhhhh....",
+    "...hHHHhhhhhh...",
+    "...hHhhhhhhhhh..",
+    "...hhhhhhhhhhh..",
+    "...skwlkkkShhh..",
+    "..ssssssssShhh..",
+    "...sRxxssssshh..",
+    "....sssSSSSs....",
+    "....oooMMMMMMO..",
+    "...ooooMVVMoOO..",
+    "..oooooMVVMoooO.",
+    ".oppopooMMooooOO",
+    ".opppppooooooOO.",
+    "..opppPooooooO..",
+    "...oopooooooOO..",
+    "....bbbbBBB.....",
+    "...wwww.wwV....."
+  ],
+  legs: {
+    stride:  ["...bbbb...BBB...", "..www......wwV.."],
+    stride2: ["...BBB...bbbb...", "..wVV......www.."],
+    lift:    [".....bbbbBB.....", "....wwww........"],
+    kick:    [".bbbbbbBBB......", "www.....wwV....."]
+  },
+  arm: { x: 10, y: 9, len: 5, w: 2, sleeve: 3, c: "o", d: "o", line: "O" }
+};
+
+// ---- Keano: tall, fair, neat black hair, big black glasses, black jacket under a leather apron, hammer in hand ----
+ART.side.keano = {
+  rows: [
+    ".....hHHhhh.....",
+    "....hHHHhhhh....",
+    "....hHhhhhhhh...",
+    "....ffffhhhhh...",
+    "....fkkfffhhh...",
+    "....kwlkkkqhh...",
+    "...ffkkfffqhh...",
+    "....fxxffffh....",
+    ".....ffffq......",
+    ".....wJnjjj.....",
+    "....eJnjjjjj....",
+    "....ennjjjjj....",
+    "...ennNjjjjj....",
+    "...ennnnnnNj....",
+    "...ennnNjjjj....",
+    "...ennnNbBB.....",
+    ".....bbbBB......",
+    ".....bbbBB......",
+    "...Jkkkkkk......"
+  ],
+  legs: {
+    stride:  ["....bbb.BBB.....", "...bbb....BB....", "..Jkk.....kkJ..."],
+    stride2: ["....BBB.bbb.....", "...BBB....bb....", "..kkk.....Jkk..."],
+    lift:    [".....bbbBB......", ".....bbBBB......", "....Jkk........."],
+    kick:    ["..bbbbbBBB......", ".kkb....BB......", "........kkJ....."]
+  },
+  arm: { x: 8, y: 10, len: 5, w: 2, sleeve: 4, c: "J", d: "j", s: "f", S: "q", line: "k" },
+  item: { rows: [".kkk.", "kAAmk", "kmmMk", ".kek.", ".kek.", "..e.."], dx: -3, dy: -4 }
+};
+
+// ---- Manggon: very big and tall, very pale, short dark hair, calm face, grey hoodie with the hood on his back ----
+ART.side.manggon = {
+  rows: [
+    ".....hhhhhhhh.....",
+    "....hHHHhhhhhh....",
+    "....hHhhhhhhhh....",
+    "....ffffhhhhhh....",
+    "....fkkfffhhhh....",
+    "...ffffffqfhhh....",
+    "....fxxfffffhh....",
+    ".....qffffffq.....",
+    "....mmmmmmmVVM....",
+    "...mwmmmmmmVMMM...",
+    "..mmwmmmmmmVMMMM..",
+    "..mmwmmmmmmmVVMM..",
+    "..mmmmmmmmmmmMMM..",
+    "..mmmmmmmmmmmMMM..",
+    "..mMMmmmmmmmmMM...",
+    "...mmmmmmmmmmMM...",
+    "...MMMMMMMMMMMM...",
+    ".....JJJJJjjj.....",
+    ".....JJJJ.jjj.....",
+    "...wwwwk.VVVk....."
+  ],
+  legs: {
+    stride:  ["....JJJJJjjjj.....", "...JJJJ.....jjj...", ".wwwwk......VVVk.."],
+    stride2: ["....jjjjjJJJJ.....", "...jjjj.....JJJ...", ".VVVVk......wwwk.."],
+    lift:    ["......JJJJjjj.....", "......JJJJjjj.....", "....wwwwk........."],
+    kick:    ["..JJJJJJJjjj......", "wkJJ......jjj.....", "wk........VVVk...."]
+  },
+  arm: { x: 9, y: 9, len: 8, w: 3, sleeve: 6, c: "M", d: "M", s: "f", S: "q" },
+  eyes: [[5, 4], [6, 4]], lid: "q"
+};
+
+// ---- Auto: tall and skinny, tired face, one very BIG ear, thin purple robe, red tie, long spring legs ----
+ART.side.auto = {
+  rows: [
+    "....hHHhhh....",
+    "...hHHhhhhhh..",
+    "...sssshhDDDh.",
+    "...sssshDsssD.",
+    "...skshhDsDsD.",
+    "..sssssshDsDh.",
+    "...sRxshhDDhh.",
+    ".....sssSSh...",
+    ".....suuU.....",
+    "....ZruuuU....",
+    "....ZRuuuU....",
+    "....uuuuuU....",
+    "...ZuuuuuUU...",
+    "....Am.mM.....",
+    "....mM.Mm.....",
+    "....Am.mM.....",
+    "....mM.Mm.....",
+    "..Jkk.kkk....."
+  ],
+  legs: {
+    stride:  ["...Am....mM...", "..mM......Mm..", "Jkk.......kk.."],
+    stride2: ["...mM....Am...", "..Mm......mM..", "kkk.......Jk.."],
+    lift:    [".....AmmM.....", ".....mMMm.....", "....Jkk......."],
+    kick:    ["..AmAm.mM.....", "kkm.....Mm....", "........Jkk..."]
+  },
+  arm: { x: 7, y: 9, len: 6, w: 1, sleeve: 3, c: "u", d: "U", s: "s", S: "S", line: "U" },
+  eyes: [[4, 4]], lid: "S"
+};
+
+// ---- Yaya: long dark hair down her back, pink dress, bare legs ----
+ART.side.yaya = {
+  rows: [
+    ".....hHHhh....",
+    "....hHHhhhhh..",
+    "...hhhhhhhhhh.",
+    "...ssshhhHhhh.",
+    "...sksshhHhhh.",
+    "..sssFsshhhhh.",
+    "...sxxssshhhh.",
+    "....sSSshhhhh.",
+    ".....IpphhhHh.",
+    "....IppppPhHh.",
+    "....pppppPhh..",
+    "....pppppPP...",
+    "...IppppppPP..",
+    ".....ds.SD....",
+    ".....sS.SD....",
+    "....JkkJkk...."
+  ],
+  legs: {
+    stride: ["...IppppppPP..", "....ds..SD....", "..Jkk....kk..."],
+    stride2: ["...IppppppPP..", "....SD..ds....", "..kkk....Jk..."],
+    lift:   [".....dsSD.....", ".....sSkk.....", "....Jkk......."],
+    kick:   ["...dssSD......", ".kks...SD.....", "........kk...."]
+  },
+  arm: { x: 6, y: 9, len: 3, w: 2, sleeve: 2, c: "p", d: "P" },
+  far: false,
+  eyes: [[4, 4]], lid: "S"
+};
+
+// ---- Teacher Nette: big, long dark hair, tanned, lab coat open over a green blouse, talking ----
+ART.side.nette = {
+  rows: [
+    "......hHHhhh....",
+    ".....hHHHhhhhh..",
+    "....hEtttHhhhhh.",
+    "....tttttHhhhhh.",
+    "....tktttthhhhh.",
+    "...ttttttthhhhh.",
+    "....tRxxtthhhhh.",
+    "....tTTTTThhhhh.",
+    "....gVwwwhhhhh..",
+    "....gGwwwwhhhV..",
+    "...wgGwwwwwwhV..",
+    "...wgGwwwwwwwV..",
+    "...wVVwwwwwwwV..",
+    "....wwwwwwwwVV..",
+    ".....bBBBBBB....",
+    ".....bBB.BBB....",
+    "....Jkk.Jkkk...."
+  ],
+  legs: {
+    stride: ["....bBB...BBB...", "..Jkkk.....kkk.."],
+    stride2: ["....BBB...bBB...", "..kkkk.....Jkk.."],
+    lift:   ["......bBBBB.....", ".....Jkk.kk....."],
+    kick:   [".kkbbBBB........", "........BBkk...."]
+  },
+  arm: { x: 8, y: 9, len: 4, w: 2, sleeve: 3, c: "w", d: "V", s: "t", S: "T", line: "V" },
+  far: { x: 8, y: 9, len: 4, w: 2, sleeve: 3, c: "V", d: "V", s: "T", S: "T" },
+  eyes: [[5, 4]], lid: "T"
+};
+
+// ---- Teacher Supinij: short messy black hair, fair, maroon cardigan, long brown skirt, a book ----
+ART.side.supinij = {
+  rows: [
+    ".....h..Hh..h...",
+    "....hHHhhhhhhh..",
+    "...hHhhhhhhhhhh.",
+    "...hffhhhhhhhhhh",
+    "...fkfffhhhhhh..",
+    "..ffffffqhhhhhh.",
+    "...fxfffffhhh.h.",
+    "....fqqqqhhh....",
+    ".....wVRRRX.....",
+    "....wwRRRRRX....",
+    "....wRRRRRRX....",
+    "....wRRRRRRX....",
+    "....RRRRRRRX....",
+    "....nNNNNNNN....",
+    "...nnNNNNNNNN...",
+    ".....fq..qf.....",
+    "....Jkk.Jkk....."
+  ],
+  legs: {
+    stride: ["....fq....qf....", "..Jkk......kk..."],
+    stride2: ["....qf....fq....", "..kkk......Jk..."],
+    lift:   [".....fqqf.......", "....Jkk.kk......"],
+    kick:   [".kkffq..qf......", ".........kk....."]
+  },
+  arm: { x: 7, y: 9, len: 4, w: 2, sleeve: 3, c: "R", d: "X", s: "f", S: "q", line: "X" },
+  far: false,
+  item: { rows: ["LyB", "bcc", "bBB"], dx: -3, dy: -1 },
+  eyes: [[4, 4]], lid: "q"
+};
+
+// ---- Cha-em: neat black bob, glasses, school uniform, books, the far hand up to answer ----
+ART.side.chaem = {
+  rows: [
+    "...hHHhh...ds.",
+    "..hHHhhhhh.ssS",
+    ".hhhhhhhhhssS.",
+    ".hsssshhhh.sS.",
+    "..AkMshhhh.wV.",
+    ".sFsssshhh.wV.",
+    "..sxssshhh.wV.",
+    "...sSSshh.wwV.",
+    "....BwwwwwwV..",
+    "...Bbwwwww....",
+    "...wwwwwwV....",
+    "...bBbBbBB....",
+    "..bBbBBbBBB...",
+    "..BBBBBBBBB...",
+    "....sS.SD.....",
+    "...Jkk.kk....."
+  ],
+  legs: {
+    stride: ["...sS...SD....", ".Jkk.....kk..."],
+    stride2: ["...SD...sS....", ".kkk.....Jk..."],
+    lift:   ["....sSSD......", "...Jkk.kk....."],
+    kick:   ["kksS..SD......", ".......kk....."]
+  },
+  arm: { x: 6, y: 9, len: 3, w: 2, sleeve: 2, c: "w", d: "V", line: "V" },
+  far: false,
+  item: { rows: ["yoO", "ccO", "OOO"], dx: -3, dy: -1 }
+};
+
+// Side views (facing left) for sugus, thanet, new, jo
+ART.side.sugus = {
+  rows: [
+    "....h.hh.h....",
+    "...hHHhhhhh...",
+    "...hHhhhhhhh..",
+    "...hsskkhhhh..",
+    "...skwlkkShh..",
+    "..ssskkssShh..",
+    "...ssxxssh....",
+    "....sssSS.....",
+    "....GllllL....",
+    "...GllllllL...",
+    "...GllllllL...",
+    "...wllllllL...",
+    "....jjjjjJ....",
+    ".....jjjJ.....",
+    ".....jjjJ.....",
+    "...Jkkkkk....."
+  ],
+  legs: {
+    stride:  ["....JJJjjj....", "...JJJ..jjj...", "..Jkk.....kk.."],
+    stride2: ["....jjjJJJ....", "...jjj..JJJ...", "..kkk.....Jk.."],
+    lift:    ["....jjjJJ.....", ".....jjjJkk...", "....Jkk......."],
+    kick:    ["....JJJJj.....", ".kkJJJJjj.....", "......jjkk...."]
+  },
+  arm: { x: 6, y: 9, len: 4, w: 2, sleeve: 2, c: "L", d: "L" },
+  far: false
+};
+
+ART.side.thanet = {
+  rows: [
+    "....hHHhhh....",
+    "...hHHhhhhhh..",
+    "...QrwrrwrrRr.",
+    "...sssshhhhhrR",
+    "...skJkkkShh.R",
+    "..sssssssshh..",
+    "...sRxxssh....",
+    "....sssSS.....",
+    "....jJjjjj....",
+    "...yoOjjjjj...",
+    "...owOjjjjj...",
+    "...ooOjjjjj...",
+    "...jjjjjjj....",
+    "....JJJJj.....",
+    ".....JJJj.....",
+    "...Jkkkkk....."
+  ],
+  legs: {
+    stride:  ["...JJJ..jjj...", "..Jkk.....kk.."],
+    stride2: ["...jjj..JJJ...", "..kkk.....Jk.."],
+    lift:    [".....JJJjj....", "....Jkk......."],
+    kick:    [".kkJJJJJj.....", "......jjkk...."]
+  },
+  arm: { x: 6, y: 9, len: 4, w: 2, sleeve: 2, c: "J", d: "J" },
+  far: false
+};
+
+ART.side["new"] = {
+  rows: [
+    "...h.hHhh.h...",
+    "...hHHhhhhhh..",
+    "...zyyyOyyyOy.",
+    "...sssshhhhhyO",
+    "...skksssShh.O",
+    "..sFsssssShh..",
+    "...xwwxRsh....",
+    "....sssSS.....",
+    "....bBBBBb....",
+    "...yoOBBBBB...",
+    "...owOBBBBB...",
+    "...ooOBBBBB...",
+    "...BBBBBBB....",
+    "....JJJJj.....",
+    ".....JJJj.....",
+    "...Jkkkkk....."
+  ],
+  legs: {
+    stride:  ["...JJJ..jjj...", "..Jkk.....kk.."],
+    stride2: ["...jjj..JJJ...", "..kkk.....Jk.."],
+    lift:    [".....JJJjj....", "....Jkk......."],
+    kick:    [".kkJJJJJj.....", "......jjkk...."]
+  },
+  arm: { x: 6, y: 9, len: 4, w: 2, sleeve: 2, c: "b", d: "b" },
+  far: false,
+  eyes: [[4, 4], [5, 4]], lid: "S"
+};
+
+ART.side.jo = {
+  rows: [
+    "....hHHhhh....",
+    "...hHHhhhhhh..",
+    "...vgwggwggGg.",
+    "...hssshhhhhgG",
+    "...skksshhhhhG",
+    "..sFssssHhhhh.",
+    "...sxxssHhhhh.",
+    "....sssSHhhhh.",
+    "....uUUUhhhhh.",
+    "...yoOUUUhhh..",
+    "...owOUUUUUK..",
+    "...ooOUUUUUK..",
+    "...UUUUUUUK...",
+    "....JJJJj.....",
+    ".....JJJj.....",
+    "...Jkkkkk....."
+  ],
+  legs: {
+    stride:  ["...JJJ..jjj...", "..Jkk.....kk.."],
+    stride2: ["...jjj..JJJ...", "..kkk.....Jk.."],
+    lift:    [".....JJJjj....", "....Jkk......."],
+    kick:    [".kkJJJJJj.....", "......jjkk...."]
+  },
+  arm: { x: 6, y: 9, len: 4, w: 2, sleeve: 2, c: "u", d: "u" },
+  far: false,
+  eyes: [[4, 4], [5, 4]], lid: "S"
+};

@@ -2,6 +2,7 @@
 // winning and falling over, with a few variants of each. The game's art is one front-facing grid per friend (art.js),
 // so these are made from that grid when the game starts: the grid is cut into head, body, arms and legs, and the
 // parts are moved a pixel or two (the way a pixel artist would for a quick animation) or redrawn for the back and side.
+// The side view (l) of the friends and teachers is drawn by hand instead: ART.side in art.js (see the notes there).
 //
 //   FRAMES.ensure(scene, key)                 makes all the textures of one friend (only once)
 //   FRAMES.name(key, dir, action, n)          the texture name, e.g. "pk~l_walk2"   (or "" if there is none)
@@ -303,6 +304,153 @@ const FRAMES = {
     return g;
   },
 
+  /* ---------------------------------------------------------------- the side view drawn by hand (ART.side in art.js) */
+  // Which way the near arm points (the picture faces left): [x step, y step] for every pixel along it, and where it starts
+  // from the shoulder [x, y]. A raised arm goes up and BACK: in front of the face it would look like a long nose.
+  // (upf = raised, up = further back, for winding up.)
+  ARM: { down: [0, 1, 0, 0], fwd: [-0.5, 1, 0, 0], back: [0.5, 1, 0, 0], out: [-1, 0, -1, 0], upf: [0.7, -1, 1, 0], up: [1, -1, 2, 0] },
+  // the far arm swings the other way
+  OTHER: { down: "down", fwd: "back", back: "fwd", out: "back", upf: "down", up: "down" },
+
+  // The hand-drawn side picture of one friend, checked against the front picture. null = none (or a wrong size).
+  sideRig: function (R, key) {
+    var d = ART.side && ART.side[key];
+    if (!d) return null;
+    var fits = function (rows, n) { return rows.length === n && rows.every(function (r) { return r.length === R.w; }); };
+    var ok = fits(d.rows, R.n) && Object.keys(d.legs || {}).every(function (k) { return fits(d.legs[k], R.n - R.legTop); });
+    if (!ok) { if (window.console) console.warn("frames: the side picture of " + key + " is not " + R.w + " x " + R.n); return null; }
+    return { R: R, d: d, g: d.rows.map(function (r) { return r.split(""); }) };
+  },
+
+  // one arm: `behind` = the far one, in shade, and only where nothing else is painted
+  paintArm: function (g, a, pose, dx, dy, behind) {
+    var step = FRAMES.ARM[pose] || FRAMES.ARM.down, flat = step[1] === 0, wide = a.w || 2;
+    var sleeve = a.sleeve === undefined ? a.len - 1 : a.sleeve, mine = {}, edge = [], end = [a.x + dx, a.y + dy];
+    var sx = a.x + dx + step[2], sy = a.y + dy + step[3];
+    var len = a.len + (step[1] < 0 ? 1 : 0);                        // a raised arm reaches one pixel further
+    for (var i = 0; i < len; i++) {
+      var bare = i === len - 1 || i >= sleeve;                        // the last pixel is always the hand
+      var cx = sx + Math.round(step[0] * i), cy = sy + Math.round(step[1] * i) + (flat ? 1 : 0);
+      for (var j = 0; j < wide; j++) {
+        var x = flat ? cx : cx + j, y = flat ? cy + j : cy;
+        var shade = behind || (wide > 1 && j === wide - 1);
+        var c = bare ? (shade ? a.S || "S" : a.s || "s") : (shade ? a.d || a.c : a.c);
+        if (!g[y] || g[y][x] === undefined) continue;
+        if (behind && FRAMES.solid(g[y][x])) continue;
+        g[y][x] = c; mine[x + "," + y] = 1;
+        if (j === 0) edge.push(flat ? [x, y - 1] : [x - 1, y]);
+      }
+      end = [cx, cy];
+    }
+    // `line`: a colour drawn along the front of the arm wherever there is something behind it (for an arm that would
+    // otherwise melt into clothes or a face of the same colour)
+    if (!behind && a.line) edge.forEach(function (p) {
+      if (!mine[p[0] + "," + p[1]] && g[p[1]] && FRAMES.solid(g[p[1]][p[0]])) g[p[1]][p[0]] = a.line;
+    });
+    // a raised or stretched-out arm crosses the face or the body: a darker line around it keeps it readable (deeper
+    // skin where it crosses a face, the sleeve's shade where it crosses clothes)
+    if (!behind && step[1] <= 0) Object.keys(mine).forEach(function (k) {
+      var x = +k.split(",")[0], y = +k.split(",")[1];
+      (flat ? [[x, y - 1], [x, y + 1]] : [[x - 1, y], [x + 1, y]]).forEach(function (q) {
+        if (mine[q[0] + "," + q[1]] || !g[q[1]] || !FRAMES.solid(g[q[1]][q[0]])) return;
+        var under = g[q[1]][q[0]], skin = under === (a.s || "s") || under === (a.S || "S");
+        g[q[1]][q[0]] = skin ? "D" : (a.d || "k");
+      });
+    });
+    return end;
+  },
+
+  // p = { legs: "stride" | "stride2" | "lift" | "kick", arm: a name in ARM, body, all: [dx,dy], flash, blink }
+  // The result already has the empty room around it (PAD_TOP rows above, PAD_SIDE columns each side), so a raised arm,
+  // a jump or a knock backwards is not cut off.
+  sidePose: function (S, p) {
+    var R = S.R, d = S.d, x, y, L = FRAMES.PAD_SIDE, T = FRAMES.PAD_TOP, W = R.w + 2 * L, H = R.n + T;
+    var g = FRAMES.blank(W, H), legTop = R.legTop + T, face = R.face + T;
+    var legs = (p.legs && d.legs && (d.legs[p.legs] || (p.legs === "stride2" ? d.legs.stride : null))) ||
+               d.rows.slice(R.legTop);
+    var put = function (row, gy, skip) { for (var i = 0; i < row.length; i++) if (row[i] !== skip) g[gy][i + L] = row[i]; };
+    for (y = 0; y < R.legTop; y++) put(S.g[y], y + T, ".");
+    if (p.blink && d.eyes) d.eyes.forEach(function (e) { if (g[e[1] + T]) g[e[1] + T][e[0] + L] = d.lid || "S"; });
+    var bx = p.body ? p.body[0] : 0, by = p.body ? p.body[1] : 0;
+    if (bx || by) {
+      var before = FRAMES.copy(g);
+      FRAMES.move(g, 0, 0, W - 1, legTop - 1, bx, by);
+      for (x = 0; x < W; x++) for (y = legTop + by; y < legTop; y++) {       // lifted: the belt stretches down
+        if (!FRAMES.solid(g[y][x]) && FRAMES.solid(before[legTop - 1][x])) g[y][x] = before[legTop - 1][x];
+      }
+    }
+    legs.forEach(function (row, i) { put(row, legTop + i, "."); });             // the legs stay in front of a ducking body
+    var pose = p.arm || "down";
+    var at = function (a) {                                                      // an arm spec moved into the roomy grid
+      var o = {}, k; for (k in a) o[k] = a[k]; o.x = a.x + L; o.y = a.y + T; return o;
+    };
+    if (d.far !== false && d.arm) {
+      var far = d.far || { x: d.arm.x + 1, y: d.arm.y, len: d.arm.len, w: d.arm.w, sleeve: d.arm.sleeve, c: d.arm.c, d: d.arm.d, s: d.arm.s, S: d.arm.S };
+      FRAMES.paintArm(g, at(far), FRAMES.OTHER[pose], bx, by, true);
+    }
+    var hand = d.arm ? FRAMES.paintArm(g, at(d.arm), pose, bx, by, false) : null;
+    if (d.item && hand) {
+      var raised = (FRAMES.ARM[pose] || FRAMES.ARM.down)[1] < 0;
+      d.item.rows.forEach(function (row, iy) {
+        for (var ix = 0; ix < row.length; ix++) {
+          var tx = hand[0] + (d.item.dx || 0) + ix, ty = hand[1] + (d.item.dy || 0) + iy;
+          if (row[ix] === "." || !g[ty] || g[ty][tx] === undefined) continue;
+          if (raised && ty < face + by && FRAMES.solid(g[ty][tx])) continue;     // held up: never in front of the face
+          g[ty][tx] = row[ix];
+        }
+      });
+    }
+    FRAMES.tidy(g);
+    if (p.all) FRAMES.move(g, 0, 0, W - 1, H - 1, p.all[0], p.all[1]);
+    if (p.flash) for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (FRAMES.solid(g[y][x]) && g[y][x] !== "k") g[y][x] = "w";
+    return g;
+  },
+
+  // small bits that touch nothing (the far hand showing past the head, say) are rubbed out
+  tidy: function (g) {
+    var H = g.length, W = g[0].length, seen = {}, parts = [], x, y;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      if (!FRAMES.solid(g[y][x]) || seen[y * W + x]) continue;
+      var cells = [], todo = [[x, y]];
+      seen[y * W + x] = 1;
+      while (todo.length) {
+        var c = todo.pop();
+        cells.push(c);
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var u = c[0] + dx, v = c[1] + dy;
+          if (u >= 0 && v >= 0 && u < W && v < H && FRAMES.solid(g[v][u]) && !seen[v * W + u]) { seen[v * W + u] = 1; todo.push([u, v]); }
+        }
+      }
+      parts.push(cells);
+    }
+    parts.forEach(function (cells) { if (cells.length < 10) cells.forEach(function (c) { g[c[1]][c[0]] = "."; }); });
+  },
+
+  // every picture of an action, seen from the side (same counts as COUNT)
+  SIDE: {
+    idle: [{}, { body: [0, 1] }, { blink: true }],
+    idle2: [{ arm: "fwd" }, { arm: "fwd", body: [-1, 0] }, { arm: "back" }],
+    walk: [{ legs: "stride", arm: "back", body: [0, 1] }, {}, { legs: "stride2", arm: "fwd", body: [0, 1] }, {}],
+    run: [{ legs: "stride", arm: "back", body: [-1, 1] }, { legs: "lift", body: [-1, 0] },
+          { legs: "stride2", arm: "fwd", body: [-1, 1] }, { legs: "lift", body: [-1, 0] }],
+    attack: [{ arm: "back", body: [1, 0] }, { arm: "out", body: [-1, 1], legs: "stride" }, {}],
+    attack2: [{ arm: "up" }, { arm: "upf", body: [0, -1] }, { arm: "fwd", body: [0, 1], legs: "stride" }],
+    attack3: [{ arm: "back", body: [1, 0] }, { arm: "back", body: [1, 0], legs: "kick" }, { legs: "stride" }],
+    cast: [{ arm: "fwd", body: [0, 1] }, { arm: "upf" }, { arm: "upf", body: [0, 1] }],
+    cast2: [{ arm: "out" }, { arm: "out", body: [0, 1] }, { arm: "out", body: [1, 0] }],
+    hit: [{ body: [1, 1] }, { flash: true }],
+    hit2: [{ body: [2, 0], arm: "upf", legs: "stride" }, { body: [2, 0], arm: "upf", legs: "stride", flash: true }],
+    victory: [{ body: [0, 1] }, { all: [0, -2], arm: "upf", legs: "lift" }, { arm: "upf" }],
+    victory2: [{ arm: "up" }, { arm: "up", all: [0, -1] }, { arm: "upf" }]
+  },
+  sideAction: function (S, name) {
+    if (name === "ko") {
+      var L = FRAMES.PAD_SIDE, flat = FRAMES.sidePose(S, {}).slice(FRAMES.PAD_TOP).map(function (r) { return r.slice(L, L + S.R.w); });
+      return [FRAMES.lie(S.R, flat, true), FRAMES.lie(S.R, flat, false)];
+    }
+    return (FRAMES.SIDE[name] || []).map(function (p) { return FRAMES.sidePose(S, p); });
+  },
+
   /* ---------------------------------------------------------------- the textures */
   canvas: function (g, w, n) {
     // padded: PAD_TOP empty rows on top, PAD_SIDE empty columns left and right
@@ -337,13 +485,16 @@ const FRAMES = {
     };
     var views = { d: "front", u: "front", l: "side", dl: "side", ul: "side" };
     var dirs = FRAMES.dirsFor(), actions = FRAMES.actionsFor();
+    var hand = FRAMES.sideRig(R, key);                      // a hand-drawn side view wins over the made one
     dirs.forEach(function (dir) {
       var base = bases[dir], view = views[dir];
       actions.forEach(function (name) {
-        var list = FRAMES.action(R, base, name, view);
+        var list = dir === "l" && hand ? FRAMES.sideAction(hand, name) : FRAMES.action(R, base, name, view);
         list.forEach(function (g, i) {
           var k = FRAMES.key(key, dir, name, i);
-          if (!scene.textures.exists(k)) scene.textures.addCanvas(k, FRAMES.canvas(g, g[0].length, R.n));
+          if (scene.textures.exists(k)) return;
+          var full = g.length === R.n + FRAMES.PAD_TOP;                  // a hand-drawn side picture has its room already
+          scene.textures.addCanvas(k, full ? ART.toCanvas(g.map(function (r) { return r.join(""); }), true) : FRAMES.canvas(g, g[0].length, R.n));
         });
       });
     });
