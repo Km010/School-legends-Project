@@ -42,6 +42,8 @@ class MapScene extends Phaser.Scene {
     this.joinPos = {};     // where a friend stood when they joined, so they run to the leader from there
     this.registry.set("place", cfg.place);
     this.stepT = 0;
+    this.builtQ = GFX.q;   // the graphics level this map is drawn with
+    this.zoomBack = 0;
     SND.music(cfg.music || "school");
   }
 
@@ -60,7 +62,35 @@ class MapScene extends Phaser.Scene {
     this.keys = this.input.keyboard.addKeys("W,A,S,D");
     UI.pushKeys(this, function (k) { self.onKey(k); });
     this.input.on("pointerdown", function () { if (self.dlg) self.advance(); });
+    if (data && data.keep) this.putBack(data.keep);
     this.handleResult(data);
+  }
+
+  // The player chose other graphics: build this map again, with everyone where they stood.
+  rebuild() {
+    var p = this.player, place = this.cfg.place;
+    this.leaving = true;
+    this.flushPlay();
+    this.scene.restart({ floor: place.floor, room: place.room, quiet: true, keep: {
+      x: p.x, y: p.y, flip: p.img.flipX, trail: this.trail.slice(),
+      zoom: typeof ZOOM !== "undefined" && ZOOM.scene === this ? ZOOM.z : 1,
+      followers: this.followers.map(function (f) { return { id: f.id, x: f.a.x, y: f.a.y, flip: f.a.img.flipX }; })
+    } });
+  }
+
+  putBack(keep) {
+    var place = function (a, q) {
+      a.x = q.x; a.y = q.y;
+      a.img.setFlipX(q.flip).setPosition(q.x, q.y).setDepth(q.y);
+      a.shadow.setPosition(q.x, q.y - 1).setDepth(q.y - 1);
+      if (a.tag) a.tag.setPosition(q.x, q.y - a.lift);
+    };
+    place(this.player, keep);
+    this.trail = keep.trail;
+    this.zoomBack = keep.zoom;                  // zoom.js forgets it when a map closes: given back on the first frame
+    this.followers.forEach(function (f) {
+      keep.followers.forEach(function (q) { if (q.id === f.id) place(f.a, q); });
+    });
   }
 
   // Coming back from a battle
@@ -576,6 +606,9 @@ class MapScene extends Phaser.Scene {
 
   update(time, delta) {
     if (!this.player) return;
+    if (this.zoomBack) { if (this.zoomBack !== 1) ZOOM.by(this.zoomBack); this.zoomBack = 0; }
+    // (not for the automatic lowering: that would interrupt someone who is walking)
+    if (GFX.q !== this.builtQ && !GFX.auto && !this.leaving && !this.dlg && this.keyStack.length === 1) return this.rebuild();
     this.acc += delta;
     if (this.acc > 5000) this.flushPlay();
     var p = this.player;

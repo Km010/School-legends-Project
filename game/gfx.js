@@ -1,6 +1,7 @@
 // gfx.js - the GRAPHICS setting: POTATO, LOW, MEDIUM, HIGH and DSR (the highest).
 // Everything heavy asks GFX.p (the profile of the chosen level) how much to draw. Looks only: no rules change.
-// A scene reads the level when it opens, so a new choice shows on the next screen.
+// A screen reads the level when it is built, so a new choice builds it again: the map in place once the menus are closed
+// (MapScene.rebuild), the title screen at once, the battle backdrop when the menu closes. Fights are never restarted.
 //
 //   GFX.q            0 potato | 1 low | 2 medium | 3 high | 4 dsr
 //   GFX.p.<name>     the numbers of that level (see PROFILES)
@@ -51,6 +52,8 @@ const GFX = {
     var p = {};
     Object.keys(GFX.PROFILES).forEach(function (k) { p[k] = GFX.PROFILES[k][GFX.q]; });
     GFX.p = p;
+    // a higher level needs more pictures of everyone (frames.js): let it add the missing ones
+    if (typeof FRAMES !== "undefined") FRAMES.made = {};
     if (typeof FX !== "undefined") FX.low = GFX.q <= 1;      // the old on/off switch for phones: LOW and POTATO
   },
 

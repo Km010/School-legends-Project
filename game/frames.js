@@ -511,7 +511,9 @@ const FRAMES = {
     }[dir] || ["d"];
     var count = FRAMES.COUNT[action] || 1;
     var i = ((n % count) + count) % count;
+    var dirs = FRAMES.dirsFor();                            // pictures left over from a higher level are not used
     for (var j = 0; j < order.length; j++) {
+      if (dirs.indexOf(order[j]) < 0) continue;
       var k = FRAMES.key(key, order[j], action, i);
       if (scene.textures.exists(k)) return k;
     }

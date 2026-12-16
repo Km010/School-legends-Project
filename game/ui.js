@@ -72,6 +72,7 @@ UI.go = function (scene, key, data) {
   var cam = scene.cameras.main;
   SND.sfx("door");
   scene.keyStack = [function () {}];
+  scene.leaving = true;          // on the way out (MapScene must not rebuild itself now, see scene-mapbase.js)
   cam.fadeOut(280, 0, 0, 0);
   cam.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, function () {
     scene.scene.start(key, data || {});
@@ -293,7 +294,7 @@ UI.changeSetting = function (id, beforeLeaving) {
     SETTINGS.set("sfx", !s.sfx);
     SND.sfx("ok");
   } else if (id === "gfx") {
-    GFX.next();                                        // shows on the next screen you walk into
+    GFX.next();                                        // the screen is built again to show it (see gfx.js)
     SND.sfx("ok");
   } else if (id === "voice") {
     SETTINGS.set("voice", !s.voice);

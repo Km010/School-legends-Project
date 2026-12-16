@@ -104,6 +104,7 @@ class PauseMenu {
     this.layer.forEach(function (o) { o.destroy(); });
     this.layer = [];
     if (this.opt.onClose) this.opt.onClose();
+    if (this.scene.gfxRefresh) this.scene.gfxRefresh();      // a fight: new graphics show as soon as the menu closes
     if (this.app) PHONE.open(this.scene);            // backing out of an app goes back to the phone
   }
 
@@ -254,7 +255,7 @@ class PauseMenu {
       }
     });
     this.txt(256, 416, "ENTER: CHANGE   ESC: BACK", 9, UI.GOLD);
-    if (world && !room) this.txt(256, 442, "CHANGING LANGUAGE SAVES THE GAME AND RELOADS. GRAPHICS SHOW ON THE NEXT SCREEN.", 8, UI.DIM, { wordWrap: { width: 480 }, lineSpacing: 4 });
+    if (world && !room) this.txt(256, 442, "CHANGING LANGUAGE SAVES THE GAME AND RELOADS.", 8, UI.DIM, { wordWrap: { width: 480 }, lineSpacing: 4 });
     if (world && !room && SETTINGS.data.difficulty === "impossible") {
       this.txt(256, 500, "IMPOSSIBLE IS HELL: TOUGHER ENEMIES, HALF HEALING, 3 ITEMS A FIGHT, NO RUNNING AWAY. LOSE AND THEY TAKE HALF YOUR GOLD.", 8, "#ff6b6b", { wordWrap: { width: 480 }, lineSpacing: 6 });
     }

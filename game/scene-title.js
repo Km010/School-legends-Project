@@ -54,13 +54,15 @@ class BootScene extends Phaser.Scene {
 class TitleScene extends Phaser.Scene {
   constructor() { super("Title"); }
 
-  create() {
+  create(data) {
+    var back = data && data.settings;                  // here again after choosing other graphics
+    this.sys.settings.data = {};                       // used once: Phaser would hand it to a later start with no data
     UI.initKeys(this);
     LINEUP.narrow(this, "title", true);
     // This screen is laid out 800 wide (middle = 400). The camera slides it to the middle of the widescreen;
     // only the background, below, is painted the full width: -DX .. 800 + DX.
     this.cameras.main.setScroll(-DX, 0);
-    this.cameras.main.fadeIn(400, 0, 0, 0);
+    if (back === undefined) this.cameras.main.fadeIn(400, 0, 0, 0);
     SND.music("title");
     this.state = "main";
     this.rows = [];
@@ -77,6 +79,7 @@ class TitleScene extends Phaser.Scene {
     this.showMain();
     var self = this;
     UI.pushKeys(this, function (k) { self.onKey(k); });
+    if (back !== undefined) this.openSettings(back);
   }
 
   /* ---------------- background ---------------- */
@@ -394,7 +397,8 @@ class TitleScene extends Phaser.Scene {
       size: 12, lineH: 32, depth: 21, sel: sel,
       onChoose: function (i, it) {
         it.act();
-        if (it.id !== "lang" && it.id !== "studio") self.openSettings(i);
+        if (it.id === "gfx") self.scene.restart({ settings: i });      // draw the title again with the new graphics
+        else if (it.id !== "lang" && it.id !== "studio") self.openSettings(i);
       }
     });
     this.layer.push(UI.text(this, 400, 548, "ENTER: CHANGE   ESC: BACK", 9, UI.GOLD).setOrigin(0.5).setDepth(21));

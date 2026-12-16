@@ -7,6 +7,10 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.1.4
+- A new GRAPHICS choice shows at once, no reload or rejoin: the map is built again where you stand as soon as the menus are closed (zoom and followers kept), the title screen redraws while you are in SETTINGS, and a fight swaps its backdrop when the menu closes.
+- Character pictures a higher level needs (diagonal and back views, extra moves) are now made after the change; before, they only appeared after reloading the page. Going back down keeps them in memory, unused. (AUTO lowering the level still does not rebuild the screen you are on.)
+
 ## 1.1.3
 - Side views redrawn: every friend, teacher and gang member who walks or fights now has a hand-drawn profile (ART.side in art.js) with its own walk cycle and arm, instead of the automatic one (which painted hair over half the face, gave a spike for a nose and turned Keano's hammer into a ponytail).
 

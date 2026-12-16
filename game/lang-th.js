@@ -74,7 +74,7 @@ window.TH_TEXT = {
   "You are playing as {a}.": "ตอนนี้คุณเล่นเป็น {a}",
 
   "THIS GAME CANNOT BE SAVED. CHANGE IT ON THE TITLE SCREEN.": "เกมนี้เซฟไม่ได้ ให้เปลี่ยนที่หน้าแรกนะ",
-  "CHANGING LANGUAGE SAVES THE GAME AND RELOADS. GRAPHICS SHOW ON THE NEXT SCREEN.": "การเปลี่ยนภาษาจะเซฟเกมแล้วโหลดใหม่ ส่วนกราฟิกจะเห็นผลในหน้าจอถัดไป",
+  "CHANGING LANGUAGE SAVES THE GAME AND RELOADS.": "การเปลี่ยนภาษาจะเซฟเกมแล้วโหลดใหม่",
   "CHANGING LANGUAGE SAVES THE GAME AND RELOADS.": "เปลี่ยนภาษาจะเซฟเกมแล้วโหลดใหม่",
   "A (PARTY)": "A (หน้าแก๊ง)",
   "ENTER (PARTY)": "ENTER (หน้าแก๊ง)",

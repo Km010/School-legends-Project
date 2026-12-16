@@ -69,7 +69,20 @@ const BATTLEFX = {
 
     s.events.on("update", BATTLEFX.tick, s);
     s.events.once("shutdown", function () { s.events.off("update", BATTLEFX.tick, s); });
-    BATTLEFX.card(s);
+  },
+
+  // put this layer on, or take it off, to match the graphics level (also in the middle of a fight)
+  match: function (s) {
+    if (!!GFX.p.looks === !!s.fxObjs) return;
+    if (s.fxObjs) {
+      s.events.off("update", BATTLEFX.tick, s);
+      s.fxObjs.forEach(function (o) { o.destroy(); });
+      s.fxObjs = null; s.fx = null;
+      return;
+    }
+    var before = s.children.list.slice();
+    BATTLEFX.build(s);
+    s.fxObjs = s.children.list.filter(function (o) { return before.indexOf(o) < 0; });
   },
 
   /* ---------------------------------------------------------------- the lab: glowing flasks, bubbles, sparks */
@@ -234,5 +247,11 @@ const BATTLEFX = {
 // every fight draws its old backdrop first, then this goes on top
 (function () {
   var drawOld = BattleScene.prototype.drawBackdrop;
-  BattleScene.prototype.drawBackdrop = function () { drawOld.call(this); if (GFX.p.looks) BATTLEFX.build(this); };
+  BattleScene.prototype.drawBackdrop = function () {
+    drawOld.call(this);
+    this.fxObjs = null;                              // the scene is used again for every fight
+    BATTLEFX.match(this);
+    if (this.fxObjs) BATTLEFX.card(this);            // the boss name card, only when the fight starts
+  };
+  BattleScene.prototype.gfxRefresh = function () { BATTLEFX.match(this); };
 })();
