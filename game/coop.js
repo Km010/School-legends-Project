@@ -150,11 +150,11 @@ COOP.emit = function (name, data) {
 
   // a guest says hello: a new player, or a dropped one coming back
   function hostHello(peer, p, msg) {
-    var back = msg.token && COOP.players.find(function (x) { return x.token === msg.token && x.away; });
+    var back = msg.token && COOP.players.find(function (x) { return x.token === msg.token && x.token !== "host" && (x.away || x.peer !== peer); });   // (a reload comes back before the host noticed the old link is dead)
     if (back) {
       clearTimeout(timers.away[back.slot]);
       back.peer = peer; back.away = false; back.ping = null;
-      delete COOP.forfeit[back.hero];
+      if (!COOP.inBattle) delete COOP.forfeit[back.hero];             // a fight that is running cannot take them in: their friend sits it out
       COOP.link.send(peer, { k: "welcome", slot: back.slot });
       COOP.link.send(peer, { k: "resume", players: publicList(), settings: COOP.settings, code: COOP.code, you: back.slot });
       COOP.link.all({ k: "back", slot: back.slot });
@@ -202,7 +202,7 @@ COOP.emit = function (name, data) {
     else if (msg.k === "tout") safe(function () { onTout(msg); });
     else if (msg.k === "gone") gone(msg.slot);
     else if (msg.k === "away") { var a = playerBySlot(msg.slot); if (a) { markAway(a); } }
-    else if (msg.k === "back") { var b = playerBySlot(msg.slot); if (b && b.slot !== COOP.me) { b.away = false; delete COOP.forfeit[b.hero]; COOP.emit("back", { player: b }); toast(b.name + " " + T("IS BACK.")); } }
+    else if (msg.k === "back") { var b = playerBySlot(msg.slot); if (b && b.slot !== COOP.me) { b.away = false; if (!COOP.inBattle) delete COOP.forfeit[b.hero]; COOP.emit("back", { player: b }); toast(b.name + " " + T("IS BACK.")); } }
     else if (msg.k === "emo") COOP.emit("emote", { slot: msg.s, e: msg.e });
     else if (msg.k === "sum") safe(function () { sumGot(msg); });
     else if (msg.k === "desync") toast(T("OUT OF SYNC! LEAVE THE ROOM AND JOIN AGAIN."), true);
@@ -295,7 +295,8 @@ COOP.emit = function (name, data) {
     leave();
     api.saveName(name);
     COOP.code = code;
-    COOP.joinInfo = { name: cleanName(name), hero: "pk", token: newToken() };
+    var tk = ""; try { tk = sessionStorage.getItem("slg.coop." + code) || ""; if (!tk) { tk = newToken(); sessionStorage.setItem("slg.coop." + code, tk); } } catch (e) { tk = newToken(); }
+    COOP.joinInfo = { name: cleanName(name), hero: "pk", token: tk };       // the same token after a reload gets the seat back
     connectGuest(code, false, done);
   };
   function connectGuest(code, again, done) {
@@ -552,6 +553,7 @@ COOP.emit = function (name, data) {
     reg.set("recruited", msg.party.slice());
     reg.set("equip", {}); reg.set("drink", null);
     clearGhosts();
+    if (typeof PHONE !== "undefined" && PHONE.el) safe(function () { PHONE.close(); });      // a phone left open must not cover the fight
     goOrig(scene, "Battle", msg.data);
   }
 

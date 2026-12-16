@@ -7,6 +7,10 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.1.2
+- Co-op: coming back into a room in the middle of a fight no longer freezes the fight (that friend sits it out until the fight ends).
+- Co-op: a reload of the page can get the seat back (same code); PeerJS broker hiccups no longer close an open room; a phone left open is closed when a fight starts.
+
 ## 1.1.1
 - Co-op lobby: the arrows of the difficulty and timer pickers pointed the wrong way (fixed). Test page got helpers.
 

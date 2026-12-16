@@ -49,13 +49,15 @@ const NET = {
   host: function (ready) {
     var link = { role: "host", code: "", onjoin: null, onmsg: null, onleave: null, onerror: null, send: null, all: null, close: null };
     if (NET.mode === "local") return NET.localHost(link, ready);
-    var conns = {}, peer = null, tries = 0, closed = false;
+    var conns = {}, peer = null, tries = 0, closed = false, opened = false;
     var open = function () {
       link.code = NET.makeCode();
       peer = new Peer(NET.PREFIX + link.code);
-      peer.on("open", function () { ready(null); });
+      peer.on("open", function () { opened = true; if (ready) ready(null); });
+      peer.on("disconnected", function () { if (!closed) { try { peer.reconnect(); } catch (x) { } } });   // the broker dropped us; the players stay connected
       peer.on("error", function (e) {
         if (e && e.type === "unavailable-id" && tries++ < 4) { try { peer.destroy(); } catch (x) { } open(); return; }
+        if (opened) { if (window.console) console.warn("net", e && e.type); return; }     // a hiccup after the room is open must not close it
         if (!closed && link.onerror) link.onerror(String((e && e.type) || e));
         if (ready) { var r = ready; ready = null; r(String((e && e.type) || e)); }
       });
@@ -100,8 +102,9 @@ const NET = {
       peer.on("error", function (e) {
         var t = e && e.type;
         if (!done) fail(t === "peer-unavailable" ? "No room with that code." : "Could not connect (" + t + ").");
-        else if (!closed && link.onclose) link.onclose();
+        // once connected, only the data link closing ends the game (conn "close" above); broker hiccups do not
       });
+      peer.on("disconnected", function () { if (!closed && !peer.destroyed) { try { peer.reconnect(); } catch (x) { } } });
     });
     return link;
   },
