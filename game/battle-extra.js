@@ -172,7 +172,7 @@ Object.assign(BattleScene.prototype, {
     });
   },
 
-  /* ================= Duke: Ping Pong ================= */
+  /* ================= Duke: Ping Pong, and Manggon's BB gun ================= */
   // Duke aims an arrow, charges it, and whacks a big table tennis ball. From then on it is just physics:
   // the ball flies, slows down, bounces off the walls and tables, and goes straight through everybody it meets, hurting each one.
   // Friends too: aim badly and the gang pays for it.
@@ -182,10 +182,18 @@ Object.assign(BattleScene.prototype, {
     return { x: GRID.x(h.c), y: GRID.oy + h.r * GRID.tile + GRID.tile / 2 };
   },
 
-  ballNew: function (x, y, ang, pow) {
-    var B = D.battle;
-    var v = B.pingSpeedMin + (B.pingSpeedMax - B.pingSpeedMin) * pow;
-    return { x: x, y: y, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, r: B.pingRadius, bounces: 0, t: 0, hitWall: false };
+  // How the ball of a skill behaves. The numbers are in data.js (D.battle): ping... for Duke, bb... for Manggon.
+  ballKind: function (id) {
+    var B = D.battle, p = id === "bbgun" ? "bb" : "ping";
+    var k = { id: id, small: p === "bb" };
+    ["SpeedMin", "SpeedMax", "Drag", "Bounce", "Radius", "Base", "Speed", "Min", "MaxHits", "Stop", "MaxTime"].forEach(function (n) { k[n] = B[p + n]; });
+    return k;
+  },
+
+  // dx, dy = which way (length 1)
+  ballNew: function (kind, x, y, dx, dy, pow) {
+    var v = kind.SpeedMin + (kind.SpeedMax - kind.SpeedMin) * pow;
+    return { kind: kind, x: x, y: y, vx: dx * v, vy: dy * v, r: kind.Radius, bounces: 0, t: 0, hitWall: false };
   },
 
   // The solid furniture as rectangles on the floor, taken from the sprites that are really on screen.
@@ -195,21 +203,24 @@ Object.assign(BattleScene.prototype, {
     var add = function (img) {
       if (!img || !img.active) return;
       var w = img.displayWidth, h = img.displayHeight;
-      out.push({ x0: img.x - w / 2, x1: img.x + w / 2, y0: img.y - h - 8, y1: img.y - 8 });      // exactly the drawn sprite
+      // exactly the drawn sprite, in whole pixels (the same numbers on every screen of an online fight)
+      out.push({ x0: Math.round(img.x - w / 2), x1: Math.round(img.x + w / 2), y0: Math.round(img.y - h - 8), y1: Math.round(img.y - 8) });
     };
     (this.tableImgs || []).forEach(add);
     if (this.tower) add(this.tower.img);
     this.pingRects = out;
   },
 
-  // One small step of the ball: drag, move, bounce off the board edge and the tables, and off people.
+  // One small step of the ball (always BALL_STEP seconds, so an online fight comes out the same on every screen):
+  // drag, move, bounce off the board edge and the tables, and off people.
   // cols = the people to bump into (null = walls only, for the dotted preview); onUnit(col, speed) = a new bump.
-  ballStep: function (b, dt, cols, onUnit) {
-    var B = D.battle;
+  BALL_STEP: 1 / 120,
+  ballStep: function (b, cols, onUnit) {
+    var dt = this.BALL_STEP;
     var T = GRID.tile;
     var r = b.r;
-    var e = B.pingBounce;
-    var f = Math.exp(-B.pingDrag * dt);
+    var e = b.kind.Bounce;
+    var f = 1 - b.kind.Drag * dt;
     var bounced = false;
     var bounce = function (nx, ny, rest) {
       var vn = b.vx * nx + b.vy * ny;
@@ -287,7 +298,7 @@ Object.assign(BattleScene.prototype, {
     this.skill = s;
     this.overlay.clear();
     this.drawCursor();
-    this.aim = { h: h, ang: ang, pow: 0, by: "key", phase: "aim", g: this.add.graphics().setDepth(86),
+    this.aim = { h: h, kind: this.ballKind(s.id), ang: ang, pow: 0, by: "key", phase: "aim", g: this.add.graphics().setDepth(86),
                  wait: this.input.activePointer.isDown };      // the click that chose the skill must not also start the charge
     // asked for every time: the keys of an earlier fight are dead (addKeys hands back live ones)
     this.aimKeys = this.input.keyboard.addKeys("LEFT,RIGHT,A,D,SPACE,ENTER");
@@ -297,13 +308,15 @@ Object.assign(BattleScene.prototype, {
 
   aimHelp: function () {
     var a = this.aim;
+    var fire = function (s) { return a.kind.small ? s.replace("TO THROW", "TO FIRE") : s; };       // you throw a ball, you fire a BB
+    var name = a.kind.small ? "BB GUN  " + this.skill.left + " BULLETS LEFT" : "PING PONG";
     if (a.phase === "aim") {
-      this.setHelp(TOUCH.on
-        ? "PING PONG\nAIM: DRAG YOUR FINGER OR USE THE STICK.\nHOLD A OR YOUR FINGER: CHARGE.\nLET GO TO THROW.   B: BACK"
-        : "PING PONG\nAIM: A / D, ARROWS OR THE MOUSE.\nHOLD SPACE OR THE MOUSE BUTTON: CHARGE.\nLET GO TO THROW.   ESC: BACK");
+      this.setHelp(name + fire(TOUCH.on
+        ? "\nAIM: DRAG YOUR FINGER OR USE THE STICK.\nHOLD A OR YOUR FINGER: CHARGE.\nLET GO TO THROW.   B: BACK"
+        : "\nAIM: A / D, ARROWS OR THE MOUSE.\nHOLD SPACE OR THE MOUSE BUTTON: CHARGE.\nLET GO TO THROW.   ESC: BACK"));
     } else {
-      this.setHelp("PING PONG\nCHARGING! LONGER BAR = FASTER BALL.\nLET GO TO THROW!\n" +
-        (TOUCH.on ? "DRAG YOUR FINGER OR USE THE STICK: STILL AIMS." : "A / D, ARROWS OR MOUSE: STILL AIMS."));
+      this.setHelp(name + fire("\nCHARGING! LONGER BAR = FASTER BALL.\nLET GO TO THROW!\n" +
+        (TOUCH.on ? "DRAG YOUR FINGER OR USE THE STICK: STILL AIMS." : "A / D, ARROWS OR MOUSE: STILL AIMS.")));
     }
   },
 
@@ -352,6 +365,9 @@ Object.assign(BattleScene.prototype, {
       this.aimHelp();
       return;
     }
+    // the throw in numbers that survive the trip to the other screens of an online fight (coop.js sends them)
+    var cut = function (v) { return Math.round(v * 1e6) / 1e6; };
+    this.aimShot = { x: cut(Math.cos(a.ang)), y: cut(Math.sin(a.ang)), p: cut(a.pow) };
     this.useSkill(a.h, this.skill, { c: a.h.c, r: a.h.r, who: a.h });
   },
 
@@ -387,11 +403,11 @@ Object.assign(BattleScene.prototype, {
     var pw = charging ? a.pow : 0.6;
     var col = !charging ? 0xffffff : (a.pow < 0.5 ? 0x7dff7d : (a.pow < 0.8 ? 0xffe14d : 0xff5a4d));
     g.clear();
-    var ball = this.ballNew(o.x, o.y, a.ang, pw);
+    var ball = this.ballNew(a.kind, o.x, o.y, Math.cos(a.ang), Math.sin(a.ang), pw);
     var gap = 0, dots = 0;
     for (var i = 0; i < 360 && ball.bounces < 2; i++) {
       var px = ball.x, py = ball.y, bn = ball.bounces;
-      this.ballStep(ball, 1 / 120, null, null);
+      this.ballStep(ball, null, null);
       if (ball.bounces > bn) {        // a bounce: show the whole ball there, so you see it really touching
         g.lineStyle(2, col, 0.7);
         g.strokeCircle(ball.x, ball.y + 8, ball.r);
@@ -418,10 +434,10 @@ Object.assign(BattleScene.prototype, {
     g.fillTriangle(tri[0], tri[1], tri[2], tri[3], tri[4], tri[5]);
     g.lineStyle(3, 0x1a1a24, 1);
     g.strokeTriangle(tri[0], tri[1], tri[2], tri[3], tri[4], tri[5]);
-    // the ball waiting on Duke's side
-    g.fillStyle(0x1a1a24, 1); g.fillCircle(o.x, o.y + 8, D.battle.pingRadius + 2);
-    g.fillStyle(0xffffff, 1); g.fillCircle(o.x, o.y + 8, D.battle.pingRadius);
-    // the charge bar above Duke's head
+    // the ball waiting beside the one who aims
+    g.fillStyle(0x1a1a24, 1); g.fillCircle(o.x, o.y + 8, a.kind.Radius + 2);
+    g.fillStyle(a.kind.small ? 0xffe14d : 0xffffff, 1); g.fillCircle(o.x, o.y + 8, a.kind.Radius);
+    // the charge bar above their head
     if (charging) {
       var u = a.h.unit;
       var bx = u.x - 34, by = u.y + 14;
@@ -446,25 +462,42 @@ Object.assign(BattleScene.prototype, {
     return out;
   },
 
-  pingPong: function (h, e, lines) {
-    var a = this.aim;
-    var ang = a.ang;
-    var pow = a.pow;
+  pingPong: function (h, s, lines) {
+    var shot = this.aimShot || { x: 1, y: 0, p: 0.5 };
+    var pow = shot.p;
+    var kind = this.ballKind(s.id);
     var o = this.pingOrigin(h);
+    this.aimShot = null;
     this.pingMakeRects();
     this.aimEnd();
     this.setHelp("");
-    var b = this.ballNew(o.x, o.y, ang, pow);
-    b.h = h; b.lines = lines; b.hits = 0; b.hop = 0; b.done = false; b.lastSfx = 0;
+    var b = this.ballNew(kind, o.x, o.y, shot.x, shot.y, pow);
+    b.h = h; b.lines = lines; b.hits = 0; b.hop = 0; b.done = false; b.lastSfx = 0; b.acc = 0;
     b.cols = this.pingColliders(h);
-    b.img = this.add.image(b.x, b.y, "ball").setScale(D.battle.pingRadius * 2 / 6).setDepth(305);
-    b.shadow = this.add.ellipse(b.x, b.y + 12, D.battle.pingRadius * 2, 7, 0x000000, 0.3).setDepth(18);
+    b.img = this.add.image(b.x, b.y, kind.small ? "bb" : "ball").setScale(kind.small ? 3 : kind.Radius * 2 / 6).setDepth(305);
+    b.shadow = this.add.ellipse(b.x, b.y + 12, kind.Radius * 2, kind.small ? 4 : 7, 0x000000, 0.3).setDepth(18);
     this.ball = b;
+    if (kind.small) {
+      this.bbGunShow(h.unit, shot);
+      this.shout(h, "PEW!", "#ffe14d");
+      SND.sfx("swing");
+      lines.push("Manggon takes out a toy BB gun and fires one tiny BB. " + (s.left ? s.left + " left." : "That was the last one."));
+      return;
+    }
     this.fxHop(h.unit);
     this.shout(h, "PING PONG!", "#ffffff");
     SND.sfx("swing");
     lines.push(pow < 0.3 ? "Duke gives a GIANT table tennis ball a lazy little tap."
       : (pow > 0.8 ? "Duke WHACKS a GIANT table tennis ball with everything he has!" : "Duke whacks a GIANT table tennis ball."));
+  },
+
+  // the toy gun in his hand: it points where he shoots, kicks back and goes away
+  bbGunShow: function (u, shot) {
+    var left = shot.x < 0;
+    var x = u.x + shot.x * 26, y = u.y - u.h * 0.42 + shot.y * 14;
+    var gun = this.add.image(x, y, "bbgun").setScale(3).setDepth(306).setFlipY(left).setRotation(Math.atan2(shot.y, shot.x));
+    this.tweens.add({ targets: gun, x: x - shot.x * 9, y: y - shot.y * 9, duration: this.dur(70), yoyo: true });
+    this.tweens.add({ targets: gun, alpha: 0, delay: this.dur(620), duration: this.dur(180), onComplete: function () { gun.destroy(); } });
   },
 
   update: function (time, delta) {
@@ -475,21 +508,22 @@ Object.assign(BattleScene.prototype, {
 
   ballUpdate: function (dt) {
     var self = this;
-    var B = D.battle;
     var b = this.ball;
+    var K = b.kind;
     if (b.done) return;
     var onUnit = function (c, sp) { self.pingHit(b, c, sp); };
-    var n = Math.max(1, Math.ceil(dt * 120));
-    for (var i = 0; i < n && !b.done; i++) {
-      this.ballStep(b, dt / n, b.cols, onUnit);
+    b.acc += dt;
+    while (b.acc >= this.BALL_STEP && !b.done) {
+      b.acc -= this.BALL_STEP;
+      this.ballStep(b, b.cols, onUnit);
       if (b.hitWall && b.t - b.lastSfx > 0.08) { b.lastSfx = b.t; SND.sfx("step"); }
       var speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-      if (speed < B.pingStop || b.t > B.pingMaxTime || b.hits >= B.pingMaxHits || this.cleared()) b.done = true;
+      if (speed < K.Stop || b.t > K.MaxTime || b.hits >= K.MaxHits || this.cleared()) b.done = true;
     }
     // drawing: the ball hops as it rolls, its shadow stays on the floor
     var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
     b.hop += sp * dt / 120 * Math.PI;
-    var z = Math.abs(Math.sin(b.hop)) * Math.min(26, sp * 0.035);
+    var z = Math.abs(Math.sin(b.hop)) * Math.min(K.small ? 8 : 26, sp * 0.035);
     b.img.setPosition(b.x, b.y + 8 - z);
     b.img.angle += sp * dt * 0.5;
     b.shadow.setPosition(b.x, b.y + 12).setScale(1 - z / 70, 1 - z / 90);
@@ -497,21 +531,23 @@ Object.assign(BattleScene.prototype, {
   },
 
   pingHit: function (b, c, sp) {
-    var B = D.battle;
+    var K = b.kind;
     var s = c.s;
-    if (b.hits >= B.pingMaxHits || s.alive === false) return;
+    if (b.hits >= K.MaxHits || s.alive === false) return;
     var lines = b.lines;
-    var d = Math.max(B.pingMin, Math.round(B.pingBase + sp * B.pingSpeed)) + rnd(0, 1);
+    var d = Math.max(K.Min, Math.round(K.Base + sp * K.Speed)) + rnd(0, 1);
     b.vx *= 0.9; b.vy *= 0.9;          // every body it goes through slows it a little
     if (c.kind === "summon") { SND.sfx("move"); return; }      // LEK is passed through, no harm done
     b.hits++;
     SND.sfx("hit");
     if (c.kind === "foe") {
-      lines.push("PONG! " + d + " damage to " + s.name + ".");
+      lines.push((K.small ? "PLINK! " : "PONG! ") + d + " damage to " + s.name + ".");
       this.dmgEnemy(s, d);
     } else {
       this.shout(s, "OUCH!", "#ff9b9b");
-      lines.push(s === b.h ? "The ball comes back and smacks Duke himself! " + d + " damage!"
+      if (K.small) lines.push(s === b.h ? "The BB comes back and stings Manggon himself! " + d + " damage!"
+                                        : "OUCH! The BB stings " + s.name + ", one of the gang! " + d + " damage!");
+      else lines.push(s === b.h ? "The ball comes back and smacks Duke himself! " + d + " damage!"
                            : "OUCH! The ball smacks " + s.name + ", one of the gang! " + d + " damage!");
       this.hurt(s, d, lines, true);
     }
@@ -522,7 +558,7 @@ Object.assign(BattleScene.prototype, {
     var h = b.h;
     var lines = b.lines;
     this.ball = null;
-    if (!b.hits) lines.push("The ball rolls to a stop. It hit nobody.");
+    if (!b.hits) lines.push(b.kind.small ? "The BB rolls under a desk. It hit nobody." : "The ball rolls to a stop. It hit nobody.");
     this.tweens.add({
       targets: [b.img, b.shadow], alpha: 0, duration: this.dur(300),
       onComplete: function () {

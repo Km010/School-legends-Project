@@ -18,7 +18,7 @@ const SKILLFX = {
     calllek: "summon", calldrago: "summon", oobamp: "summon",
     penstab: "melee", penthrow: "shot", forge: "buff", recharge: "heal",
     makeup: "buff", revive: "heal", purify: "heal",
-    ragebait: "debuff", push: "melee", golden: "buff"
+    bbgun: "shot", push: "melee", golden: "buff"
   },
   // each friend's colours: [main, light]
   HUE: {
@@ -80,7 +80,7 @@ const SKILLFX = {
     makeup: function (T, N, L) { N(0, 0.15, 0.1, "bandpass", 3000, 4000); N(0.18, 0.15, 0.1, "bandpass", 3500, 4500); T("triangle", 1760, 0, 0.35, 0.3, 0.1); T("triangle", 2349, 0, 0.45, 0.4, 0.1); },
     revive: function (T, N, L) { var n = [392, 494, 587, 784, 988]; n.forEach(function (f, i) { T("sine", f, 0, i * 0.12, 0.9, 0.1); }); if (L >= 2) T("sine", 1568, 0, 0.6, 1, 0.1); },
     purify: function (T, N, L) { T("triangle", 1319, 0, 0, 0.8, 0.12); T("triangle", 1976, 0, 0.05, 0.7, 0.08); N(0.1, 0.6, 0.1, "bandpass", 1200, 4000); if (L >= 3) T("sine", 2637, 0, 0.3, 0.6, 0.06); },
-    ragebait: function (T, N, L) { for (var i = 0; i < 4; i++) T("square", i % 2 ? 330 : 440, 0, i * 0.12, 0.09, 0.1); T("sawtooth", 200, 120, 0.5, 0.3, 0.1); },
+    bbgun: function (T, N, L) { N(0, 0.03, 0.3, "highpass", 3500); T("square", 1500, 300, 0, 0.06, 0.12); if (L >= 2) T("triangle", 2600, 2300, 0.16, 0.04, 0.07); },
     push: function (T, N, L) { N(0, 0.25, 0.4, "lowpass", 1200, 150); T("sine", 120, 55, 0, 0.3, 0.28); },
     golden: function (T, N, L) { [784, 988, 1175, 1568].forEach(function (f, i) { T("triangle", f, 0, i * 0.09, 0.6, 0.12); }); T("sine", 392, 0, 0, 0.9, 0.14); if (L >= 3) T("sine", 3136, 0, 0.35, 0.8, 0.06); }
   };

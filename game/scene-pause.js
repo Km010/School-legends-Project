@@ -21,14 +21,14 @@ class PauseMenu {
     this.slotSel = Math.max(0, (scene.registry.get("slot") || 1) - 1);
     this.toast = null;
 
-    this.app = opt.app || null;    // opened from a phone app: PARTY, QUESTS, MAP or SETTINGS, each on a screen of its own
+    this.app = opt.app || null;    // opened from a phone app: PARTY, MAP or SETTINGS, each on a screen of its own
     this.sections = this.app
       ? [this.app]
       : opt.mode === "world"
         ? (PauseMenu.inRoom() ? ["RESUME", "CONTROLS", "SETTINGS", "LEAVE ROOM"] : ["RESUME", "CONTROLS", "SETTINGS", "SAVE GAME", "QUIT TO TITLE"])
         : ["RESUME", "PARTY", "BAG", "MUSIC", "CONTROLS", "SETTINGS"].concat(opt.onRun ? ["RUN AWAY"] : []);
     this.setSel = 0;
-    this.sub = null;          // the menu on the SETTINGS or QUESTS page
+    this.sub = null;          // the menu on the SETTINGS page
 
     var dim = scene.add.rectangle(W / 2, 300, W, 600, 0x000000, 0.65).setDepth(6000).setInteractive();
     this.layer.push(dim);
@@ -70,7 +70,6 @@ class PauseMenu {
   makeCard() {
     var look = {
       PARTY:    ["a_party", 0xa44f84, "YOUR GANG. SKILLS, WHO YOU PLAY AS, AND KICKING SOMEONE OUT."],
-      QUESTS:   ["a_quest", 0x5e3fa8, "THE STORY AND BIG BOSS'S JOBS. CHOOSE WHAT THE ARROW SHOWS."],
       MAP:      ["a_map",   0x2b4f78, "THE WHOLE SCHOOL, AND WHERE YOU ARE."],
       SETTINGS: ["a_gear",  0x3b3b6b, "LANGUAGE, MUSIC, SOUNDS AND VOICES."]
     }[this.app];
@@ -134,7 +133,6 @@ class PauseMenu {
     this.focus = "content";
     this.hint.setText("ESC: BACK TO LIST");
     if (name === "PARTY") this.renderParty();
-    else if (name === "QUESTS") this.renderQuests();
     else if (name === "MAP") this.renderMap();
     else if (name === "CONTROLS") this.renderControls();
     else if (name === "SETTINGS") this.renderSettings();
@@ -192,48 +190,6 @@ class PauseMenu {
       joke.setY(Math.max(y + 4, 480));
       if (joke.y + joke.height <= 558 || pitch <= 24) break;
     }
-  }
-
-  /* ---------- QUESTS: the story, BIG BOSS's jobs, and what the arrow follows ---------- */
-  renderQuests() {
-    this.clearContent();
-    var self = this;
-    var reg = this.scene.registry;
-    var q = QUESTS.state(reg);
-    this.txt(256, 90, "QUESTS", 12, UI.GOLD);
-
-    this.txt(256, 122, "MAIN", 9, "#9ec5ff");
-    var y = 146, found = false;
-    QUESTS.main(reg).forEach(function (m) {
-      var now = !m.done && !found;
-      if (now) found = true;
-      this.txt(256, y, m.done ? "[X]" : "[ ]", 9, m.done ? "#7be08a" : UI.DIM);
-      this.txt(296, y, m.text, 9, m.done ? UI.DIM : (now ? UI.GOLD : "#ffffff"));
-      this.txt(296, y + 14, m.where, 8, UI.DIM);
-      y += 31;
-    }, this);
-
-    this.txt(256, 304, "SIDE (FROM BIG BOSS SUGUS)", 9, "#9ec5ff");
-    D.quests.forEach(function (side, i) {
-      var done = i < q.side;
-      var open = q.met && q.active && i === q.side;
-      var yy = 326 + i * 22;
-      this.txt(256, yy, done ? "[X]" : "[ ]", 9, done ? "#7be08a" : UI.DIM);
-      this.txt(296, yy, done || open ? side.name : "???", 9, done ? UI.DIM : (open ? UI.GOLD : UI.DIM));
-    }, this);
-    var small = QUESTS.goals(reg).side;
-    this.txt(256, 396, small ? small.text : (q.met ? "ALL OF BIG BOSS'S JOBS ARE DONE." : "TALK TO BIG BOSS TO GET A JOB."), 8, "#ffffff");
-
-    this.sub = new UI.Menu(this.scene, 256, 424, [{ label: "ARROW FOLLOWS: " + (q.track === "side" && q.pick ? "SIDE QUEST" : "MAIN QUEST") }], {
-      size: 10, lineH: 28, depth: 6004, fixed: true,
-      onChoose: function () {
-        QUESTS.set(reg, { track: q.track === "side" && q.pick ? "main" : "side", pick: true });
-        SND.sfx("ok");
-        SAVE.autosave(reg);
-        self.renderQuests();
-      }
-    });
-    this.txt(256, 470, "ENTER: CHANGE   ESC: BACK", 9, UI.GOLD);
   }
 
   /* ---------- SETTINGS: language, music, sounds, voices ---------- */
@@ -318,7 +274,7 @@ class PauseMenu {
       where = "YOU ARE IN BUILDING 2, FLOOR " + D.building2.start.floor + ", ROOM " + roomNumber(D.building2.start.floor, D.building2.start.room) + ".";
     }
     var goal = QUESTS.tracked(this.scene.registry);
-    var t = goal && QUESTS.target(this.scene.registry, goal.id);
+    var t = goal && QUESTS.target(this.scene.registry, goal.id, this.scene);
     var gb = t && D.campus.buildings.find(function (b) { return b.id === t.b; });
     if (gb) this.put(this.scene.add.image(T.X(gb.x + gb.w / 2), T.Y(gb.y + 10), "star").setScale(2.2)).setDepth(6004);
     var dot = this.put(this.scene.add.circle(px, py, 6, 0xff3b3b, 1).setStrokeStyle(2, 0xffffff, 1));
@@ -558,7 +514,7 @@ class PauseMenu {
       if (up) { this.slotSel = (this.slotSel + 2) % 3; this.toast = null; SND.sfx("move"); this.renderSave(); }
       else if (down) { this.slotSel = (this.slotSel + 1) % 3; this.toast = null; SND.sfx("move"); this.renderSave(); }
       else if (ok) this.doSave();
-    } else if (this.section === "SETTINGS" || this.section === "QUESTS") {
+    } else if (this.section === "SETTINGS") {
       if (up) this.sub.move(-1);
       else if (down) this.sub.move(1);
       else if (ok) this.sub.choose();

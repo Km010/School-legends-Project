@@ -120,10 +120,9 @@ class BattleScene extends Phaser.Scene {
     if (this.dummy) this.rivals.forEach(function (r) { r.hp = r.maxHp = 9999; });
     this.pet = null;          // Nette calls Cha-em on her first turn
     this.summon = null;       // First's dog LEK while he is on the board
-    this.bait = null;         // Manggon while his Ragebait is on: the enemy can only aim at him
     this.tower = null;        // Peach's dog shocker (Tesla tower), one at a time
     this.pen = null;          // Keano's pen while it lies on the floor ({ c, r, img, glow })
-    this.ball = null;         // Duke's Ping Pong ball while it is flying (battle-extra.js)
+    this.ball = null;         // Duke's Ping Pong ball (or Manggon's BB) while it is flying (battle-extra.js)
     this.aim = null;          // ...and his aim arrow while he is choosing where to throw
     this.lastStandUsed = false;   // IMPOSSIBLE: the one-time save (battle-extra.js)
     this.comeback = false;        // ...and the power that comes after it
@@ -209,25 +208,11 @@ class BattleScene extends Phaser.Scene {
   healAmount(n) { return Math.max(1, Math.round(n * this.rule("healMult", 1))); }
 
   // Who an enemy goes for: anybody on the list, or (IMPOSSIBLE, some of the time) whoever has the least HP.
-  // Manggon's Ragebait beats both (free = an extra attack that ignores it on IMPOSSIBLE).
-  pickTarget(list, free) {
-    var baited = this.baitFor(list, free);
-    if (baited) return baited;
+  pickTarget(list) {
     if (this.diff.smartAim && BRNG() < this.diff.smartAim) {
       return list.slice().sort(function (a, b) { return a.hp - b.hp; })[0];
     }
     return list[rnd(0, list.length - 1)];
-  }
-
-  // Manggon, if his Ragebait is on and he is one of the choices
-  baitFor(list, free) {
-    var b = this.bait;
-    return b && b.alive && !free && list.indexOf(b) !== -1 ? b : null;
-  }
-
-  baitPool(list) {
-    var b = this.baitFor(list);
-    return b ? [b] : list;
   }
 
   // Can this enemy be talked into a lecture, or shouted still, right now?
@@ -488,7 +473,6 @@ class BattleScene extends Phaser.Scene {
     var t = [];
     if (s.summon) return [[this.st.dogTag, "#8a5a1e", "TAUNT"]];
     if (this.isHero(s)) {
-      if (this.bait === s) t.push(["TAUNT: THEY CAN ONLY AIM AT HIM", "#8a5a1e", "TAUNT"]);
       // (Manggon's RAGE and GOLD are shown by his RAGE bar and gold look, not by text labels)
       if (s.rage > 0) t.push(["RAGE " + s.rage, "#c0392b", "RAGE"]);
       if (s.focus) t.push(["FOCUS", "#a67c00", "FOC"]);
@@ -1226,7 +1210,6 @@ class BattleScene extends Phaser.Scene {
     if (this.turnIdx > n + 1) return this.rivalTurn(this.enemyAt(this.turnIdx));
     var h = this.heroes[this.turnIdx];
     h.guard = false;     // Peach's Blow Back lasts until his next turn
-    if (this.bait === h) this.bait = null;     // ...and so does Manggon's Ragebait
     // LEK stays for one round: he goes home when it is First's turn again (even if First is down)
     if (this.summon && this.summon.owner === h) {
       this.shout(this.summon, "BYE LEK!", "#ffcf7a");
@@ -1652,15 +1635,6 @@ class BattleScene extends Phaser.Scene {
       this.dmgEnemy(e, gd, { crit: wasMad });
       if (wasMad) lines.push("Auto calms down a little. Just a little.");
 
-    } else if (s.id === "ragebait") {
-      this.bait = h;
-      this.cameras.main.shake(this.dur(160), 0.004);
-      this.shout(h, "COME AT ME!", "#ffb066");
-      lines.push("Manggon looks the enemy in the eye and says: 'Is that all you've got?'");
-      lines.push(this.diff.dogResist && !this.dummy
-        ? "It works! The main attack goes for Manggon. Extra attacks and exams still hit the gang."
-        : "It works! Until his next turn the enemy can only aim at Manggon. Area attacks still hit everyone.");
-
     } else if (s.id === "golden") {
       h.gold = D.battle.goldTurns;
       this.cameras.main.shake(this.dur(220), 0.006);
@@ -1760,8 +1734,8 @@ class BattleScene extends Phaser.Scene {
     } else if (s.id === "pcx") {
       return this.pcxAttack(h, e, lines, pow);
 
-    } else if (s.id === "pingpong") {
-      return this.pingPong(h, e, lines);
+    } else if (s.id === "pingpong" || s.id === "bbgun") {
+      return this.pingPong(h, s, lines);
 
     } else if (s.id === "penthrow") {
       var tn = (h.atk + rnd(D.battle.penDamage, D.battle.penDamage + 4)) * pow;
@@ -2282,13 +2256,12 @@ class BattleScene extends Phaser.Scene {
     var heroes = this.livingHeroes();
     var pool = heroes.filter(function (h) { return !(h.inLove > 0); });   // nobody disturbs Meily
     if (!pool.length) pool = heroes;
-    pool = this.baitPool(pool);                  // Manggon's Ragebait
     var reach = this.reachFor(b, steps);
     var far = { physics: 3, chem: 4, bio: 3, quiz: 6 };    // the others work from anywhere
     var inReach = function (move) {
       return pool.filter(function (h) { return reach.some(function (n) { return GRID.dist(n, h) <= far[move]; }); });
     };
-    var noRemark = this.diff.noRemark || !!(this.bait && this.bait.alive);     // her remarks are for Auto and PK only
+    var noRemark = !!this.diff.noRemark;     // her remarks are for Auto and PK only
     var moves = [
       ["physics", 3], ["chem", 3], ["bio", 2], ["quiz", 3], ["homework", 2], ["remark", 2],
       ["exam", b.phase2 ? 5 : 3]

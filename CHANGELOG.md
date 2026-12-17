@@ -7,6 +7,14 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.2.0
+- The QUEST BOARD: quests are notes pinned on a wooden board (quest-board.js). Open a note to see the picture, the words, the place, what is left to do and the reward; ACCEPT, FOLLOW (the gold arrow), DROP, HAND IN, ASK BIG BOSS. Boards stand beside BIG BOSS and outside Building 2; the phone's QUESTS app opens the same board. "!" and "?" float over BIG BOSS and the boards, and a ribbon says QUEST ACCEPTED / QUEST COMPLETE.
+- Side jobs can be taken in any order and several at once. Old saves are converted (registry "quests": `jobs` and `follow` instead of `side`, `active`, `track`, `pick`).
+- The drink job points at the MOMOCHA shop nearest to you (arrow, little map and phone map).
+- Manggon: Ragebait is replaced by the BB GUN (7 bullets): aimed like Duke's Ping Pong, with a small, fast, weak pellet. Numbers: `bb...` in D.battle.
+- The bouncing ball now moves in fixed steps, so aimed skills are the same on every screen: the BB Gun and Ping Pong work in online fights.
+- Campus (campus-walls.js): red tile roofs on the Multi Dome and the canteen that fade away when you come close, and a fence around the school with two gates, a name sign and flags.
+
 ## 1.1.4
 - A new GRAPHICS choice shows at once, no reload or rejoin: the map is built again where you stand as soon as the menus are closed (zoom and followers kept), the title screen redraws while you are in SETTINGS, and a fight swaps its backdrop when the menu closes.
 - Character pictures a higher level needs (diagonal and back views, extra moves) are now made after the change; before, they only appeared after reloading the page. Going back down keeps them in memory, unused. (AUTO lowering the level still does not rebuild the screen you are on.)

@@ -1,6 +1,6 @@
 // battle-fury.js - Manggon's RAGE bar in a fight: a real bar like a health bar, but standing upright beside him.
 // It fills from the bottom as he takes and deals damage, has a mark where each skill becomes possible
-// (Ragebait 8, Push 12), changes from orange to red as it fills, and glows gold when it is full.
+// (Golden Body 10, Push 12), changes from orange to red as it fills, and glows gold when it is full.
 // The numbers (bar size, costs, how fast it fills) live in data.js (D.battle.furyMax, furyDealt, furyTaken and the skill "cost").
 
 UI.FuryBar = function (scene, x, y, w, h, max, v, marks) {

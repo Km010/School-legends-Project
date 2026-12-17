@@ -150,7 +150,6 @@ Object.assign(BattleScene.prototype, {
     var heroes = this.livingHeroes();
     var pool = heroes.filter(function (h) { return !(h.inLove > 0); });
     if (!pool.length) pool = heroes;
-    pool = this.baitPool(pool);                  // Manggon's Ragebait
     var reach = this.reachFor(b, steps);
     var far = { tray: 6, mop: 3, pitch: 4 };      // the others work from anywhere
     var inReach = function (move) {

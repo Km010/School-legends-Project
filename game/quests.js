@@ -1,10 +1,29 @@
 // quests.js - BIG BOSS Sugus (the quest giver), the main and side quests, his phone calls, the two goal
 // lines at the bottom of the screen, and the gold arrow that points the way. The side quests and his lines are in data.js.
-//   registry "quests" = { met, gang, shades, side: which side quest, active, dome, canteen, read, track,
+// The screen with all the notes is in quest-board.js.
+//   registry "quests" = { met, gang, shades, jobs: { drink: "active" | "done", ... }, follow: "main" or the id of a job,
+//                         dome, canteen, read, told: [story quests already announced],
 //                         calls: { which calls have rung }, missed: the call you did not pick up }
 
 const QUESTS = {
-  state: function (reg) { return Object.assign({ side: 0, track: "main" }, reg.get("quests")); },
+  state: function (reg) {
+    var q = Object.assign({ follow: "main" }, reg.get("quests"));
+    if (q.jobs) { q.jobs = Object.assign({}, q.jobs); return q; }
+    // a save from before the quest board: one job at a time, counted by "side"
+    var n = q.side || 0;
+    q.jobs = {};
+    q.calls = Object.assign({}, q.calls);
+    D.quests.forEach(function (job, i) {
+      if (i < n) q.jobs[job.id] = "done";
+      else if (i === n && q.active) {
+        q.jobs[job.id] = "active";
+        if (q.track === "side" && q.pick) q.follow = job.id;
+      }
+      if (q.calls["side" + i]) q.calls["job:" + job.id] = true;
+    });
+    ["side", "active", "track", "pick"].forEach(function (k) { delete q[k]; });
+    return q;
+  },
 
   set: function (reg, changes) { reg.set("quests", Object.assign(QUESTS.state(reg), changes)); },
 
@@ -24,45 +43,80 @@ const QUESTS = {
     ];
   },
 
-  // is the current side quest finished (but not yet reported)?
-  ready: function (reg) {
+  // is a job finished (but not yet reported)? Without an id: is any of them?
+  ready: function (reg, id) {
+    if (!id) return !!QUESTS.readyJobs(reg).length;
     var q = QUESTS.state(reg);
-    var side = D.quests[q.side];
-    if (!q.active || !side) return false;
-    if (side.id === "drink") return !!reg.get("drink");
-    if (side.id === "patrol") return !!(q.dome && q.canteen);
+    if (q.jobs[id] !== "active") return false;
+    if (id === "drink") return !!reg.get("drink");
+    if (id === "patrol") return !!(q.dome && q.canteen);
     return !!q.read;
   },
+  readyJobs: function (reg) { return D.quests.filter(function (job) { return QUESTS.ready(reg, job.id); }); },
 
-  // what to do next: { main, side }, either may be null
+  // what to do next: { main, side }, either may be null. side = the job you follow, or else the first one you have
   goals: function (reg) {
     var q = QUESTS.state(reg);
     var next = QUESTS.main(reg).find(function (m) { return !m.done; });
     var main = next || (q.shades ? null : { id: "shades", text: "Collect your reward from BIG BOSS", where: "(Building 2, floor 3, by room 233)" });
-    var side = D.quests[q.side];
+    var mine = D.quests.filter(function (job) { return q.jobs[job.id] === "active"; });
+    var job = mine.find(function (j) { return j.id === q.follow; }) || mine.find(function (j) { return QUESTS.ready(reg, j.id); }) || mine[0];
     var small = null;
-    if (q.met && q.active && side) {
-      small = QUESTS.ready(reg) ? { id: "ready", text: side.ready } : { id: side.id, text: side.goal };
-    }
+    if (job) small = QUESTS.ready(reg, job.id) ? { id: "ready", job: job.id, text: job.ready } : { id: job.id, job: job.id, text: job.goal };
     return { main: main, side: small };
   },
 
-  // the goal the arrow follows
+  // the goal the arrow follows: a job only when the player chose it (or just took it)
   tracked: function (reg) {
     var g = QUESTS.goals(reg);
+    return g.side && g.side.job === QUESTS.state(reg).follow ? g.side : (g.main || g.side);
+  },
+  // the same as the id of a note on the quest board
+  followId: function (reg) {
+    var t = QUESTS.tracked(reg);
+    return t ? t.job || t.id : null;
+  },
+
+  // taking a job and giving it up
+  accept: function (reg, id) {
     var q = QUESTS.state(reg);
-    // the arrow follows the side quest only when the player chose that in the pause menu (pick); BIG BOSS's menu never flips it
-    return q.track === "side" && q.pick ? (g.side || g.main) : (g.main || g.side);
+    q.jobs[id] = "active";
+    QUESTS.set(reg, { jobs: q.jobs, follow: id });            // a job you just took: the arrow leads to it
+  },
+  FLAGS: { patrol: ["dome", "canteen"], homework: ["read"] },     // what a job remembers while you do it
+  drop: function (reg, id) {
+    var q = QUESTS.state(reg);
+    delete q.jobs[id];
+    var change = { jobs: q.jobs, follow: q.follow === id ? "main" : q.follow };
+    (QUESTS.FLAGS[id] || []).forEach(function (f) { change[f] = false; });
+    QUESTS.set(reg, change);
+  },
+
+  // The MOMOCHA shop that is closest to you (there are two). In a building you are at its door.
+  nearestShop: function (reg, scene) {
+    var list = D.campus.buildings;
+    var shops = list.filter(function (b) { return b.shop; });
+    var place = reg.get("place") || DEFAULT_PLACE, x, y;
+    if (scene && scene.T && scene.player && scene.cfg.place.id === "campus") {
+      x = (scene.player.x - scene.T.ox) / scene.T.fx;
+      y = 70 + (scene.player.y - scene.T.oy) / scene.T.fy;
+    } else {
+      var home = list.find(function (b) { return place.id === "bldg9" ? b.lab : (place.id === "bldg6" ? b.history : (place.id === "toilet" ? b.toilet : b.home)); });
+      x = home.door[0]; y = home.door[1];
+    }
+    var far = function (b) { return Math.hypot(b.door[0] - x, b.door[1] - y) - (b.id === QUESTS.shop ? 12 : 0); };     // 12: no flicker half way
+    var best = shops.slice().sort(function (a, b) { return far(a) - far(b); })[0];
+    return (QUESTS.shop = best.id);
   },
 
   // where a goal is: campus building, floor, and the thing there
-  target: function (reg, id) {
+  target: function (reg, id, scene) {
     if (id === "meet" || id === "shades" || id === "ready") return { b: "building2", floor: 3, tag: "sugus" };
     if (id === "gang") return { b: "building2", floor: 3, tag: "room:3", classroom: true };
     if (id === "gangster") return { b: "toilet", tag: "gang" };
     if (id === "nette") return { b: "bldg9", floor: 2, tag: "room:1" };
     if (id === "supinij") return { b: "phanu", floor: 2, tag: "room:5" };
-    if (id === "drink") return { b: "momocha" };
+    if (id === "drink") return { b: QUESTS.nearestShop(reg, scene) };
     if (id === "patrol") return { b: QUESTS.state(reg).dome ? "canteen" : "dome" };
     if (id === "homework") return { b: "phanu", floor: 1, tag: "notice" };
     return null;
@@ -88,131 +142,62 @@ const QUESTS = {
   },
 
   /* ---------------- talking to BIG BOSS ---------------- */
-  // First time: his speech, then the job menu. Later: the job menu at once (or the reward, when everything is done).
+  // First time: his speech, then the quest board. Later: the board at once (with the reward when everything is done).
   talk: function (scene) {
     var reg = scene.registry;
-    var q = QUESTS.state(reg);
-
-    if (!q.met) {
-      QUESTS.set(reg, { met: true });
-      SAVE.autosave(reg);
-      VOICE.say("sugus", "hello");
-      scene.openDialog(D.sugus.meet, function () { QUESTS.menu(scene); });
-    } else if (!q.shades && QUESTS.main(reg).every(function (m) { return m.done; })) {
-      LOOT.giveGear(reg, "shades");
-      QUESTS.set(reg, { shades: true });
-      SAVE.autosave(reg);
-      VOICE.say("sugus", "done");
-      scene.openDialog(D.sugus.shades);
-    } else {
-      QUESTS.menu(scene);
-    }
-  },
-
-  // The quest giver screen: pick MAIN QUEST or SIDE QUEST.
-  menu: function (scene) {
-    var reg = scene.registry;
-    var q = QUESTS.state(reg);
-    var side = D.quests[q.side];
-    var g = QUESTS.goals(reg);
-    var objs = [], menu = null, info = null;
-    function put(o) { o.setDepth(5301).setScrollFactor(0); objs.push(o); return o; }
-    function close() {
-      UI.popKeys(scene, onKey);
-      LINEUP.pad(scene, false);
-      menu.destroy();
-      objs.forEach(function (o) { o.destroy(); });
-    }
-    // what each choice is about, under the menu
-    function describe(i) {
-      if (i === 0) {
-        return g.main ? "MAIN  " + g.main.text + "\n" + g.main.where : "MAIN  ALL DONE. BIG BOSS IS PROUD OF YOU.";
-      }
-      if (i === 1) {
-        if (!side) return "SIDE  NO MORE JOBS FOR NOW.";
-        if (QUESTS.ready(reg)) return "SIDE  DONE!  " + side.ready;
-        return q.active ? "SIDE  " + side.goal : "SIDE  A NEW JOB IS WAITING FOR YOU.";
-      }
-      return "SEE YOU LATER.";
-    }
-    function pick(i) {
-      close();
-      if (i === 0) {
-        QUESTS.set(reg, { track: "main", pick: false });
-        var now = QUESTS.main(reg).find(function (m) { return !m.done; });
-        var lines = now && D.sugus.main[now.id] ? D.sugus.main[now.id] : [D.sugus.idle];
-        SAVE.autosave(reg);
-        VOICE.say("sugus", "job");
-        scene.openDialog(lines);
-      } else if (i === 1) {
-        QUESTS.sideTalk(scene);
-      } else {
-        SND.sfx("back");
-      }
-    }
-    function onKey(k) {
-      if (k === "UP" || k === "W") menu.move(-1);
-      else if (k === "DOWN" || k === "S") menu.move(1);
-      else if (k === "ENTER" || k === "SPACE") menu.choose();
-      else if (k === "ESC" || k === "P" || k === "Q") { SND.sfx("back"); close(); }
-    }
-    put(UI.panel(scene, 150, 110, 500, 340));
-    put(UI.panel(scene, 170, 128, 76, 56, { fill: 0x2a2a52 }));
-    put(scene.add.image(208, 156, "sugus_face").setScale(4));
-    put(UI.text(scene, 268, 134, "BIG BOSS SUGUS", 13, UI.GOLD));
-    put(UI.text(scene, 268, 164, "WHAT DO YOU NEED?", 9, "#dfe4f2"));
-    menu = new UI.Menu(scene, 200, 220, [
-      { label: "MAIN QUEST" },
-      { label: "SIDE QUEST" + (side && QUESTS.ready(reg) ? "  !" : "") },
-      { label: "LEAVE" }
-    ], {
-      size: 12, lineH: 34, depth: 5302, fixed: true,
-      onMove: function (i) { info.setText(describe(i)); },
-      onChoose: function (i) { pick(i); }
-    });
-    var line = scene.add.graphics();
-    line.fillStyle(0x3b3b6b, 1);
-    line.fillRect(170, 334, 460, 3);
-    put(line);
-    info = put(UI.text(scene, 180, 350, describe(0), 9, "#ffffff", { wordWrap: { width: 440 }, lineSpacing: 8 }));
-    put(UI.text(scene, 400, 428, TOUCH.on ? "A: CHOOSE   B: LEAVE" : "ENTER: CHOOSE   ESC: LEAVE", 8, UI.GOLD)).setOrigin(0.5);
-    UI.pushKeys(scene, onKey);
-    LINEUP.pad(scene, true);
-  },
-
-  // The side quest: hear the job, wait for it, or hand it in. (One job at a time, in order.)
-  sideTalk: function (scene) {
-    var reg = scene.registry;
-    var q = QUESTS.state(reg);
-    var side = D.quests[q.side];
-    var lines, clip = "job";
-    if (side && QUESTS.ready(reg)) {
-      lines = side.done.slice();
-      clip = "done";
-      if (side.id === "drink") reg.set("drink", null);          // the Boss drinks it
-      if (side.reward.gold) reg.set("gold", reg.get("gold") + side.reward.gold);
-      Object.keys(side.reward.items || {}).forEach(function (id) { LOOT.add(reg, id, side.reward.items[id]); });
-      QUESTS.set(reg, { side: q.side + 1, active: false, dome: false, canteen: false, read: false, track: "main", pick: false });   // job handed in: the arrow goes back to the story
-      if (D.quests[q.side + 1]) lines.push(D.sugus.moreJobs);
-      scene.refreshHud();
-    } else if (side && q.active) {
-      lines = [side.wait];
-    } else if (side) {
-      lines = side.ask;
-      QUESTS.set(reg, { active: true, track: "side", pick: true });   // a job you just took: the arrow leads to it
-    } else {
-      lines = [D.sugus.noJobs];
-    }
+    if (QUESTS.state(reg).met) return QUESTBOARD.open(scene, { at: "sugus" });
+    QUESTS.set(reg, { met: true });
     SAVE.autosave(reg);
+    VOICE.say("sugus", "hello");
+    scene.openDialog(D.sugus.meet, function () { QUESTBOARD.open(scene, { at: "sugus" }); });
+  },
+
+  say: function (scene, clip, lines) {
+    SAVE.autosave(scene.registry);
     VOICE.say("sugus", clip);
     scene.openDialog(lines);
+  },
+
+  // the story is finished: the shades
+  gift: function (scene) {
+    var reg = scene.registry;
+    if (QUESTS.state(reg).shades) return;
+    LOOT.giveGear(reg, "shades");
+    QUESTS.set(reg, { shades: true });
+    QUESTS.say(scene, "done", D.sugus.shades);
+  },
+
+  // what he says about a story quest, or about a job that is not finished
+  tell: function (scene, id) { QUESTS.say(scene, "job", D.sugus.main[id] || [D.sugus.idle]); },
+  remind: function (scene, id) { QUESTS.say(scene, "job", [D.quests.find(function (j) { return j.id === id; }).wait]); },
+
+  // a finished job: the reward, and his thanks
+  handIn: function (scene, id) {
+    var reg = scene.registry;
+    if (!QUESTS.ready(reg, id)) return;
+    var q = QUESTS.state(reg);
+    var job = D.quests.find(function (j) { return j.id === id; });
+    if (id === "drink") reg.set("drink", null);          // the Boss drinks it
+    if (job.reward.gold) reg.set("gold", reg.get("gold") + job.reward.gold);
+    Object.keys(job.reward.items || {}).forEach(function (it) { LOOT.add(reg, it, job.reward.items[it]); });
+    q.jobs[id] = "done";
+    QUESTS.set(reg, { jobs: q.jobs, follow: q.follow === id ? "main" : q.follow });      // the arrow goes back to the story
+    var left = D.quests.some(function (j) { return !q.jobs[j.id]; });
+    var all = D.quests.every(function (j) { return q.jobs[j.id] === "done"; });
+    scene.refreshHud();
+    QUESTS.say(scene, "done", job.done.concat(left ? [D.sugus.moreJobs] : (all && !reg.get("wonHistory") ? [D.sugus.noJobs] : [])));
   },
 
   /* ---------------- the phone: BIG BOSS rings ---------------- */
   // In the order they are checked. The side-quest call is last.
   CALLS: ["gang", "gangwin", "nette", "supinij"],
 
-  callKey: function (id, q) { return id === "side" ? "side" + q.side : id; },
+  callKey: function (reg, id) {
+    if (id !== "side") return id;
+    var done = QUESTS.state(reg).calls || {};
+    var job = QUESTS.readyJobs(reg).find(function (j) { return !done["job:" + j.id]; });
+    return job ? "job:" + job.id : null;
+  },
 
   // which call should ring now (or null). Each one rings only once.
   callDue: function (reg) {
@@ -233,7 +218,7 @@ const QUESTS = {
       QUESTS.set(reg, { calls: calls });
     }
     if (story.length) return story[story.length - 1];
-    return QUESTS.ready(reg) && !done[QUESTS.callKey("side", q)] ? "side" : null;
+    return QUESTS.callKey(reg, "side") ? "side" : null;
   },
 
   // the words of a call (he says the same when you ring him back)
@@ -244,7 +229,7 @@ const QUESTS = {
     var reg = scene.registry;
     var q = QUESTS.state(reg);
     var calls = Object.assign({}, q.calls);
-    calls[QUESTS.callKey(id, q)] = true;                      // it never rings twice
+    calls[QUESTS.callKey(reg, id) || id] = true;                      // it never rings twice
     QUESTS.set(reg, { calls: calls });
 
     var objs = [], over = false, bell = null, quit = null;
@@ -321,15 +306,13 @@ const QUESTS = {
   visit: function (scene, what) {
     var reg = scene.registry;
     var q = QUESTS.state(reg);
-    var side = D.quests[q.side];
-    if (!q.active || !side || q[what]) return;
-    var counts = side.id === "patrol" ? (what === "dome" || what === "canteen") : (side.id === "homework" && what === "read");
-    if (!counts) return;
+    var job = Object.keys(QUESTS.FLAGS).find(function (id) { return QUESTS.FLAGS[id].indexOf(what) !== -1; });
+    if (q.jobs[job] !== "active" || q[what]) return;
     var change = {};
     change[what] = true;
     QUESTS.set(reg, change);
     SAVE.autosave(reg);
-    scene.toast(QUESTS.ready(reg) ? "DONE! GO BACK TO BIG BOSS." : "ONE DOWN, ONE TO GO.");
+    scene.toast(QUESTS.ready(reg, job) ? "DONE! GO BACK TO BIG BOSS." : "ONE DOWN, ONE TO GO.");
   },
 
   /* ---------------- on the map: goal lines, arrow, star ---------------- */
@@ -340,7 +323,44 @@ const QUESTS = {
     };
     var arrow = scene.add.image(0, 0, "pointer").setScale(4).setDepth(4480).setVisible(false);
     var dot = scene.add.circle(755 + DW, 16, 5, 0xe5262c).setStrokeStyle(2, 0xf4e9c8).setDepth(5003).setScrollFactor(0).setVisible(false);   // a missed call
-    return { main: line(LANG.th ? 531 : 542), side: line(LANG.th ? 553 : 559), arrow: arrow, dot: dot, star: null, m: null, s: null, calm: null, ringing: false };
+    return { main: line(LANG.th ? 531 : 542), side: line(LANG.th ? 553 : 559), arrow: arrow, dot: dot, star: null, m: null, s: null, calm: null, ringing: false, marks: [] };
+  },
+
+  // "!" = there is a job to take, "?" = there is one to hand in, floating over BIG BOSS and the quest boards
+  updateMarks: function (scene, ui, time, free) {
+    if (!(ui.markT > time)) {                              // look again four times a second
+      ui.markT = time + 250;
+      scene.interactables.forEach(function (it) {
+        if (it.tag !== "sugus" && it.tag !== "questboard") return;
+        var m = ui.marks.find(function (x) { return x.it === it; });
+        if (!m) {
+          m = { it: it, text: UI.text(scene, it.x, it.top, "", 20, UI.GOLD, { raw: true, stroke: "#3a2412", strokeThickness: 7 }).setOrigin(0.5, 1).setDepth(4479).setVisible(false) };
+          ui.marks.push(m);
+        }
+        m.sign = QUESTBOARD.mark(scene.registry, it.tag === "sugus");
+        if (m.text.text !== m.sign) m.text.setText(m.sign);
+      });
+    }
+    ui.marks.forEach(function (m) {
+      var arrowHere = ui.arrow.visible && Math.abs(ui.arrow.x - m.it.x) < 4;
+      m.text.setVisible(free && !!m.sign && !arrowHere);
+      if (m.text.visible) m.text.setY(m.it.top - 2 + Math.sin(time / 240) * 4);
+    });
+  },
+
+  // a story quest just got done: say so once, with the ribbon
+  announce: function (scene) {
+    var reg = scene.registry;
+    var done = QUESTS.main(reg).filter(function (m) { return m.done; });
+    var told = QUESTS.state(reg).told;
+    var ids = done.map(function (m) { return m.id; });
+    if (told && ids.length === told.length && ids.every(function (id) { return told.indexOf(id) !== -1; })) return false;
+    QUESTS.set(reg, { told: ids });
+    var fresh = told ? done.filter(function (m) { return told.indexOf(m.id) === -1; }) : [];      // an old save: nothing is news
+    if (!fresh.length) return false;
+    QUESTBOARD.banner(scene, "QUEST COMPLETE", fresh[fresh.length - 1].text);
+    SND.sfx("join");
+    return true;
   },
 
   update: function (scene, time) {
@@ -356,6 +376,8 @@ const QUESTS = {
       ui.calm = null;
     } else if (ui.calm === null) {
       ui.calm = time;
+    } else if (time - ui.calm > 500 && QUESTS.announce(scene)) {
+      ui.calm = time;                                       // a call waits until the ribbon has been read
     } else if (time - ui.calm > 2500) {
       var call = QUESTS.callDue(reg);
       if (call) {
@@ -376,7 +398,7 @@ const QUESTS = {
     if (ui.mc !== mc) { ui.mc = mc; ui.main.setColor(mc); }
     if (ui.sc !== sc) { ui.sc = sc; ui.side.setColor(sc); }
 
-    var t = cur ? QUESTS.target(reg, cur.id) : null;
+    var t = cur ? QUESTS.target(reg, cur.id, scene) : null;
 
     // the star on the little campus map
     if (scene.mini) {
@@ -385,6 +407,8 @@ const QUESTS = {
       ui.star.setVisible(!!b && !scene.shop && scene.mini.you.visible).setAlpha(Math.floor(time / 300) % 2 ? 1 : 0.45);
       if (b) ui.star.setPosition(scene.mini.T.X(b.x + b.w / 2), scene.mini.T.Y(b.y + b.h / 2));
     }
+
+    QUESTS.updateMarks(scene, ui, time, free);
 
     // the arrow in the world
     var tag = t && free ? QUESTS.step(scene, t) : null;

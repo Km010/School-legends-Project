@@ -16,7 +16,8 @@
 //   Leaving  : a guest who drops keeps the seat for 90 seconds (their friend's turns are skipped) and gets back in with the same
 //              room code. If the host leaves, the room closes.
 // Single player is untouched: everything here only works while COOP.on is true.
-// Not online yet (kept out so that every screen stays the same): the bag in a fight, Duke's Ping Pong, running away.
+//              An aimed shot (Duke's Ping Pong, Manggon's BB gun) sends its direction and power too.
+// Not online yet (kept out so that every screen stays the same): the bag in a fight, running away.
 
 const COOP = {
   on: false,            // in a room whose game has started
@@ -626,7 +627,12 @@ COOP.emit = function (name, data) {
       var sk = hero.skills.find(function (x) { return x.id === a.id; });
       if (!sk) return desync(s);
       var t;
-      if (sk.target === "self" || sk.target === "area") t = { c: hero.c, r: hero.r, who: hero };
+      if (sk.target === "aim") {
+        var m = a.aim || {};
+        if (![m.x, m.y, m.p].every(function (v) { return typeof v === "number" && Math.abs(v) <= 1; })) return desync(s);
+        s.aimShot = { x: m.x, y: m.y, p: Math.max(0, m.p) };
+      }
+      if (sk.target === "self" || sk.target === "area" || sk.target === "aim") t = { c: hero.c, r: hero.r, who: hero };
       else t = s.candidates(hero, sk).find(function (x) { return x.c === a.c && x.r === a.r; });
       if (!t) return desync(s);
       s.mode = "none";
@@ -659,7 +665,7 @@ COOP.emit = function (name, data) {
   function autoWait(s, h) {
     if (!COOP.turn || COOP.turn.done) return;
     COOP.turn.done = true;
-    safe(function () { s.clearMenu(); s.overlay.clear(); s.mode = "none"; });
+    safe(function () { s.clearMenu(); s.overlay.clear(); s.mode = "none"; s.aimEnd(); s.setHelp(""); });
     sendAct(h.id, { t: "wait" });
     toast(T("OUT OF TIME! THE TURN IS OVER."), true);
     s.endTurn(); s.nextTurn();
@@ -796,9 +802,14 @@ COOP.emit = function (name, data) {
     B.useSkill = function (h, sk, t) {
       if (this.coop && COOP.userCall && mineTurn(h.id) && sk && !sk.item) {
         COOP.userCall = false;
-        sendAct(h.id, { t: "skill", id: sk.id, c: t && t.c, r: t && t.r });
+        sendAct(h.id, { t: "skill", id: sk.id, c: t && t.c, r: t && t.r, aim: sk.target === "aim" ? this.aimShot : undefined });
       }
       return oUse.apply(this, arguments);
+    };
+    var oThrow = B.aimThrow;
+    B.aimThrow = function () {
+      if (this.coop && this.aim && mineTurn(this.aim.h.id)) { COOP.userCall = true; try { return oThrow.apply(this, arguments); } finally { COOP.userCall = false; } }
+      return oThrow.apply(this, arguments);
     };
     // the little scoreboard of a fight: who hit how hard, who took what
     var oDmg = B.dmgEnemy;
@@ -828,12 +839,6 @@ COOP.emit = function (name, data) {
     var oDefeat = B.defeat;
     B.defeat = function () { if (this.coop && !this.testFight) safe(function () { result(this, false); }.bind(this)); return oDefeat.apply(this, arguments); };
 
-    // what is not online yet
-    var oBlocked = B.blockedReason;
-    B.blockedReason = function (h, s) {
-      if (this.coop && s && s.id === "pingpong") return T("NOT ONLINE YET");
-      return oBlocked.apply(this, arguments);
-    };
     var oPause = B.openPause;
     B.openPause = function () { if (this.coop) { SND.sfx("error"); return; } return oPause.apply(this, arguments); };
     if (typeof LOOT !== "undefined") {

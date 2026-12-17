@@ -409,10 +409,9 @@
         };
       });
     };
-    gift("talk", function (a, b) { return !a.shades && !!b.shades; });
-    gift("sideTalk", function (a, b) {
-      var job = D.quests[a.side];
-      return b.side > a.side && !!job && !!Object.keys(job.reward.items || {}).length;
+    gift("gift", function (a, b) { return !a.shades && !!b.shades; });
+    gift("handIn", function (a, b) {
+      return D.quests.some(function (job) { return a.jobs[job.id] !== "done" && b.jobs[job.id] === "done" && !!Object.keys(job.reward.items || {}).length; });
     });
   }
 })();

@@ -730,12 +730,6 @@
         twinkles(s, u.x, mid(u), [0xffffff, 0xbff4ff, 0xd6a2ff], 14, [26, 30]);
       });
     },
-    ragebait: function (s, h) {
-      var u = h.unit;
-      sfx(s, "charge");
-      [0, 1, 2].forEach(function (i) { later(s, i * 110, function () { halo(s, u.x, mid(u), i === 1 ? 0xffd866 : 0xff6030, 2, 0.35, 420, 0.7); }); });
-      floorRing(s, u.x, u.y - 4, 0xff8040, 1.5, 560);
-    },
     golden: function (s, h) {
       var u = h.unit;
       sfx(s, "powerup");
@@ -940,14 +934,15 @@
     if (!b) return;
     flash(s, b.x, b.y + 8, { tint: 0xffffff, from: 0.2, to: 0.9, a: 0.5, ms: 240 });
     ring(s, b.x, b.y + 8, { tint: 0xffffff, from: 0.15, to: 0.8, ms: 300 });
+    var tiny = b.kind.small ? 0.5 : 1;
     trail(s, 22, function () { return !b.done && b.img.active; }, function () {
       var fast = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
       burst(s, b.img.x, b.img.y, { n: 1, tint: fast > 500 ? [0xffd866, 0xff8a60] : [0xffffff, 0xbff4ff], speed: [0, 14], life: [200, 320],
-        scale: [1.3, 0.2], alpha: [0.6, 0], depth: BEAM });
+        scale: [1.3 * tiny, 0.2], alpha: [0.6, 0], depth: BEAM });
       if (b.bounces > bounces) {
         bounces = b.bounces;
-        ring(s, b.x, b.y + 8, { tint: 0xffffff, from: 0.1, to: 0.6, ms: 260, a: 0.8 });
-        burst(s, b.x, b.y + 8, { n: 5, tex: "fx_spark", point: true, speed: [70, 170], drag: 3, life: [150, 300], scale: [0.8, 0.2] });
+        ring(s, b.x, b.y + 8, { tint: 0xffffff, from: 0.1, to: 0.6 * tiny, ms: 260, a: 0.8 });
+        burst(s, b.x, b.y + 8, { n: b.kind.small ? 2 : 5, tex: "fx_spark", point: true, speed: [70, 170], drag: 3, life: [150, 300], scale: [0.8, 0.2] });
       }
     });
   });

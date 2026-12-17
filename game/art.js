@@ -808,6 +808,20 @@ ART.sprites = {
     ".wwVV.",
     "..VV.."
   ] },
+  // Manggon's toy gun (points right, with the orange tip of a toy) and its tiny yellow BB
+  bbgun: { w: 12, outline: true, rows: [
+    "MMMMMMMMMMoo",
+    "MmmmmmmmmMoO",
+    "MMMMMMMMMM..",
+    ".nnn.M......",
+    ".nnnMM......",
+    ".nNN........"
+  ] },
+  bb: { w: 3, outline: true, rows: [
+    "yyy",
+    "yyo",
+    "yoo"
+  ] },
   // PK's black PCX scooter (faces right)
   pcx: { w: 24, outline: true, rows: [
     "................mmmJ....",

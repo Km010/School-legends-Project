@@ -241,7 +241,9 @@ const TEST = {
           { label: "FINISH THE WHOLE STORY (BOTH TEACHERS, GANGSTER, ALL JOBS)", keep: true, act: function () {
             ensureGame(reg);
             reg.set("won", true); reg.set("wonHistory", true); reg.set("wonGang", true);
-            QUESTS.set(reg, { met: true, gang: true, shades: true, side: D.quests.length, active: false, dome: true, canteen: true, read: true });
+            var jobs = {};
+            D.quests.forEach(function (job) { jobs[job.id] = "done"; });
+            QUESTS.set(reg, { met: true, gang: true, shades: true, jobs: jobs, follow: "main", dome: true, canteen: true, read: true });
             note("STORY FINISHED");
           } },
           { label: "RESET THE STORY (KEEP GANG, GOLD, BAG)", keep: true, act: function () {

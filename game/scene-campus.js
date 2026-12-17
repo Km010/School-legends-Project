@@ -98,6 +98,7 @@ const CAMPUS = {
       }
     });
 
+    CAMPUS.mapFence(g, T, mini);
     if (mini) return out;
 
     // road line (yellow dashes) and flow arrows (red)
@@ -223,7 +224,9 @@ const CAMPUS = {
       var x = T.X(b.x), y = T.Y(b.y), w = b.w * S, h = b.h * S;
       if (b.open) {                                               // canteen and Multi Dome: no walls, no door
         var draw = b.id === "dome" ? CAMPUS.drawMultiDome : CAMPUS.drawCanteen;
-        pieces.halls.push(draw(scene, piece, x, y, w, h));
+        var hall = draw(scene, piece, x, y, w, h);
+        hall.name = b.short;
+        pieces.halls.push(hall);
         label(x + w / 2, y + 6, b.short, 22, "#2a2a44");
         return;
       }
@@ -837,6 +840,10 @@ class CampusScene extends MapScene {
     this.pieces = CAMPUS.drawWorld(this, T);
     this.halls = this.pieces.halls;                       // tables, stage, hoops, posts get in the way
     this.halls.forEach(function (hall) { Array.prototype.push.apply(self.solids, hall.solids); });
+    QUESTBOARD.prop(this, 3990, 690);                           // the quest board by the door of building 2
+    // the fence around the school, and the red tile roofs over the two open halls (campus-walls.js)
+    Array.prototype.push.apply(this.solids, CAMPUS.addFence(this, T, this.pieces));
+    this.roofs = this.halls.map(function (hall) { return CAMPUS.addRoof(self, hall, hall.name, self.pieces); });
 
     // solids + doors
     var home = null, labDoor = null, shopDoor = null, historyDoor = null, toiletDoor = null;
@@ -966,6 +973,7 @@ class CampusScene extends MapScene {
       var want = p.x > a.x && p.x < a.x + a.w && p.y > a.y && p.y < a.y + a.h + 20 ? 0.2 : 0.55;
       hall.roof.forEach(function (o) { o.alpha += (want - o.alpha) * k; });
     });
+    CAMPUS.moveRoofs(this, delta);
   }
 
   useDoor(b) {

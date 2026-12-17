@@ -142,7 +142,6 @@ Object.assign(BattleScene.prototype, {
     var heroes = this.livingHeroes();
     var pool = heroes.filter(function (h) { return !(h.inLove > 0); });
     if (!pool.length) pool = heroes;
-    pool = this.baitPool(pool);                  // Manggon's Ragebait
     var reach = this.reachFor(b, steps);
     var far = { quiz: 6, book: 3, reading: 4 };      // the others work from anywhere
     var inReach = function (move) {
@@ -333,7 +332,6 @@ Object.assign(BattleScene.prototype, {
     var heroes = this.livingHeroes();
     var pool = heroes.filter(function (h) { return !(h.inLove > 0); });   // nobody disturbs Meily
     if (!pool.length) pool = heroes;
-    pool = this.baitPool(pool);                  // Manggon's Ragebait
     var leader = this.registry.get("leader");
     var main = pool.find(function (h) { return h.id === leader; });
     var reach = this.reachFor(r, steps);

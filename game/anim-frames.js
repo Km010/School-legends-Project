@@ -25,7 +25,7 @@
     calllek: ["cast", 600], calldrago: ["cast2", 700], oobamp: ["cast", 600],
     penstab: ["attack", 460], penthrow: ["attack2", 560], forge: ["attack2", 700], recharge: ["cast", 640],
     makeup: ["idle2", 700], revive: ["cast", 700], purify: ["cast2", 700],
-    ragebait: ["cast2", 560], push: ["attack3", 520], golden: ["victory2", 700]
+    bbgun: ["attack", 460], push: ["attack3", 520], golden: ["victory2", 700]
   };
   // each friend's favourite way to hit (frames.js has three kinds)
   var FAV = { pk: "attack", peach: "attack3", auto: "attack", meily: "attack", duke: "attack3", first: "attack2", keano: "attack2", khaohom: "attack", manggon: "attack2" };

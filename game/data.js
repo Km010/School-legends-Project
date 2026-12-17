@@ -187,7 +187,7 @@ window.GAME_DATA = {
       joke: "Very pale, very tall and very big, with short hair. You find him sitting in the first toilet. He takes every hit for the team and gets angrier with each one, but a tank's own skills are a bit... meh.",
       skills: [
         { id: "attack", name: "Belly Bump", desc: "A plain bump. Weak, but every point of damage he deals fills his RAGE bar.", target: "foe", min: 1, max: 1 },
-        { id: "ragebait", name: "Ragebait", cost: 8, desc: "Costs 8 RAGE. The enemy can only aim at Manggon until his next turn. Area attacks still hit everyone.", hellDesc: "Costs 8 RAGE. The enemy's main attack goes for Manggon until his next turn. Extra attacks and exams still hit the gang.", target: "self" },
+        { id: "bbgun", name: "BB Gun", desc: "Aim, charge and fire one tiny plastic BB from his toy gun. Low damage, but it flies through everyone it meets (friends too!) and bounces around the room.", uses: 7, target: "aim" },
         { id: "push", name: "Push", cost: 12, desc: "Costs 12 RAGE. Small damage, and the enemy slides back 1 square (+3 damage if blocked).", target: "foe", min: 1, max: 1 },
         { id: "golden", name: "Golden Body", cost: 10, desc: "Costs 10 RAGE. For 3 turns he turns to GOLD: every hit on him does half damage (also the hits he takes for friends), but he cannot walk.", target: "self" },
         { id: "bodyguard", passive: true, name: "Bodyguard (auto)", desc: "Hits on friends in the 3x3 around him land on him instead. Damage he takes or deals fills his RAGE bar." }
@@ -326,6 +326,18 @@ window.GAME_DATA = {
     pingMaxTime: 8,
     pingTurn: 2.6,      // aim turn speed, radians per second
     pingCharge: 0.9,    // seconds from empty to full charge
+    // Manggon's BB gun: the same bouncing ball, but tiny, fast and weak (how many bullets: "uses" of the skill)
+    bbSpeedMin: 500,
+    bbSpeedMax: 1250,
+    bbDrag: 0.9,
+    bbBounce: 0.85,
+    bbRadius: 4,
+    bbBase: 1,          // a hit does this + speed x bbSpeed damage (+0..1): 2 to 5
+    bbSpeed: 0.0025,
+    bbMin: 2,
+    bbMaxHits: 3,       // the pellet drops after this many hits
+    bbStop: 110,
+    bbMaxTime: 4,
     lastStandHp: 0.5,    // IMPOSSIBLE: the last friend standing is saved once; everyone gets up with this share of HP
     lastStandBlast: 0.2, // ...a burst takes this share of every enemy's HP...
     comebackPower: 0.4, // ...then the whole gang deals this much more damage...
@@ -744,7 +756,7 @@ window.GAME_DATA = {
     dialSide: "Sugus: And my job? Done? Then come and tell me."
   },
 
-  // side quests, done in this order. Report back to Sugus for the reward.
+  // side quests, in any order. Report back to Sugus for the reward. (A new one also needs an entry in JOBS of quest-board.js.)
   quests: [
     { id: "drink", name: "BIG BOSS is thirsty", goal: "Bring BIG BOSS a Momocha drink", ready: "Take the drink to BIG BOSS",
       reward: { gold: 20, items: { candy: 1 } },
