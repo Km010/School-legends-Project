@@ -1577,7 +1577,7 @@ window.TH_TEXT = {
   "OUT OF TIME! THE TURN IS OVER.": "หมดเวลา! จบเทิร์นแล้ว",
 
   // Teacher Kongpandin (battle-gym.js)
-  "TEACHER KONGPANDIN": "ครู KONGPANDIN",
+  "TEACHER KONGPANDIN": "ครู KONGPANDIN", "KONGPANDIN": "KONGPANDIN", "TEST": "สอบ",
   "ENGLISH (TEACHER KONGPANDIN)": "อังกฤษ (ครู Kongpandin)",
   "ROOM {n} - ENGLISH (TEACHER KONGPANDIN)": "ห้อง {n} - ภาษาอังกฤษ (ครู Kongpandin)",
   "NOTICE BOARD: Floor 2. ENGLISH (224): bring a dictionary and a towel.": "บอร์ดประกาศ: ชั้น 2 ภาษาอังกฤษ (224): เอาพจนานุกรมกับผ้าขนหนูมาด้วย",

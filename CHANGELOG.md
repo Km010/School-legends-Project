@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.3.1
+- Two missing Thai words in Kongpandin's fight.
+
 ## 1.3.0
 - New boss: TEACHER KONGPANDIN (English, Building 2, floor 2, room 224; battle-gym.js). He is the last fight, after BIG BOSS's reward, and drops the LIFTING BELT. His skills:
   - WEIGHT TRAINING: press SPACE / click / tap when the arrow is in the green. Every good rep takes damage away, all good = no damage.
