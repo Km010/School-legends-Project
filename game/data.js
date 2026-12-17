@@ -190,7 +190,7 @@ window.GAME_DATA = {
         { id: "bbgun", name: "BB Gun", desc: "Aim, charge and fire one tiny plastic BB from his toy gun. Low damage, but it flies through everyone it meets (friends too!) and bounces around the room.", uses: 7, target: "aim" },
         { id: "push", name: "Push", cost: 12, desc: "Costs 12 RAGE. Small damage, and the enemy slides back 1 square (+3 damage if blocked).", target: "foe", min: 1, max: 1 },
         { id: "golden", name: "Golden Body", cost: 10, desc: "Costs 10 RAGE. For 3 turns he turns to GOLD: every hit on him does half damage (also the hits he takes for friends), but he cannot walk.", target: "self" },
-        { id: "bodyguard", passive: true, name: "Bodyguard (auto)", desc: "Hits on friends in the 3x3 around him land on him instead. Damage he takes or deals fills his RAGE bar." }
+        { id: "bodyguard", passive: true, name: "Bodyguard (auto)", desc: "Hits on the friends nearest to him (3x3) land on him instead. He covers 3 friends on EASY, 2 on NORMAL, 1 on HARD and IMPOSSIBLE. Damage he takes or deals fills his RAGE bar." }
       ]
     }
   },
@@ -205,13 +205,20 @@ window.GAME_DATA = {
   // She is NOT as strong as the real M.4-M.6 science teachers, so hp and damage stay modest.
   // Her hp and damage are in "difficulty":
   // Boss strength is chosen in SETTINGS. It does not change with the size of the gang.
+  // gymHp = Kongpandin's health. guardMax = how many friends Manggon's Bodyguard covers at once (the nearest ones).
+  // gym = Kongpandin's two exercises (battle-gym.js): reps and the size of the green zone (part of the bar) and the time the
+  // arrow needs for one way (ms) in WEIGHT TRAINING; what one press adds and what is lost every second in DEADLIFT.
   difficulty: {
-    easy:   { bossHp: 180, petHp: 25, power: 1.1, extraAttacks: 0, petAtOnce: false, historyHp: 170, gangHp: 120, rivals: 1, rivalHp: 1.1, rivalHit: 0.75, loot: 30 },
-    normal: { bossHp: 300, petHp: 36, power: 1.6, extraAttacks: 1, petAtOnce: false, historyHp: 245, gangHp: 175, rivals: 2, rivalHp: 1.3, rivalHit: 0.8, loot: 40 },
-    hard:   { bossHp: 430, petHp: 50, power: 2.1, extraAttacks: 2, petAtOnce: true,  historyHp: 370, gangHp: 260, rivals: 3, rivalHp: 1.7, rivalHit: 1.1, loot: 60 },
+    easy:   { gymHp: 190, guardMax: 3, gym: { reps: 1, zone: 0.30, sweep: 1500, push: 0.10, drain: 0.10 },
+              bossHp: 180, petHp: 25, power: 1.1, extraAttacks: 0, petAtOnce: false, historyHp: 170, gangHp: 120, rivals: 1, rivalHp: 1.1, rivalHit: 0.75, loot: 30 },
+    normal: { gymHp: 280, guardMax: 2, gym: { reps: 2, zone: 0.24, sweep: 1250, push: 0.09, drain: 0.14 },
+              bossHp: 300, petHp: 36, power: 1.6, extraAttacks: 1, petAtOnce: false, historyHp: 245, gangHp: 175, rivals: 2, rivalHp: 1.3, rivalHit: 0.8, loot: 40 },
+    hard:   { gymHp: 400, guardMax: 1, gym: { reps: 3, zone: 0.19, sweep: 1050, push: 0.075, drain: 0.17 },
+              bossHp: 430, petHp: 50, power: 2.1, extraAttacks: 2, petAtOnce: true,  historyHp: 370, gangHp: 260, rivals: 3, rivalHp: 1.7, rivalHit: 1.1, loot: 60 },
     // IMPOSSIBLE: HELL. The rules after the first line are only on this difficulty: a rule that a
     // difficulty does not have keeps the usual behaviour (see rule() in scene-battle.js).
-    impossible: { bossHp: 450, petHp: 60, power: 2.2, extraAttacks: 2, petAtOnce: true, historyHp: 390, gangHp: 280, rivals: 3, rivalHp: 1.7, rivalHit: 1.2, loot: 60, lastStand: true,
+    impossible: { gymHp: 420, guardMax: 1, gym: { reps: 3, zone: 0.15, sweep: 900, push: 0.07, drain: 0.19 },
+                  bossHp: 450, petHp: 60, power: 2.2, extraAttacks: 2, petAtOnce: true, historyHp: 390, gangHp: 280, rivals: 3, rivalHp: 1.7, rivalHit: 1.2, loot: 60, lastStand: true,
       hell: true,
       // the enemies
       foeWalk: 1,          // they walk one square further
@@ -275,6 +282,19 @@ window.GAME_DATA = {
     ]
   },
 
+  // Teacher Kongpandin: English, and the gym every evening (Building 2, room 224). His fight is in battle-gym.js.
+  gymBoss: {
+    name: "Teacher Kongpandin",
+    short: "KONGPANDIN",
+    color: 0x2b4f78,
+    rambles: [
+      "Kongpandin: 'Protein! P-R-O-T-E-I-N. Thirty grams after every class.'",
+      "Kongpandin: 'Present perfect: I HAVE lifted. I have ALWAYS lifted.'",
+      "Kongpandin: 'Never skip leg day. Never skip homework. Same rule.'",
+      "Kongpandin: 'Let me tell you about my first dumbbell. It was small. I was smaller.'"
+    ]
+  },
+
   // The Partimer Gangster: part-timers who hang out in the school toilet next to the canteen.
   // They are the mini-bosses BIG BOSS Sugus wants cleared. It is ONE fight: Thanet leads, New and Jo fight
   // beside him, and all three have to go down ("gangHp" in difficulty is Thanet's health).
@@ -303,7 +323,7 @@ window.GAME_DATA = {
     heroStarts: [[3, 2], [3, 3], [3, 1], [3, 4], [2, 2]],
     bossStart: [10, 2],
     petStart: [11, 3],
-    walk: { pk: 3, peach: 4, auto: 3, duke: 3, meily: 3, first: 3, keano: 3, khaohom: 3, manggon: 3, nette: 2, chaem: 2, supinij: 2, thanet: 3, new: 4, jo: 3 },
+    walk: { pk: 3, peach: 4, auto: 3, duke: 3, meily: 3, first: 3, keano: 3, khaohom: 3, manggon: 3, nette: 2, chaem: 2, supinij: 2, kongpandin: 3, thanet: 3, new: 4, jo: 3 },
     flankBonus: 0.3,    // close attacks hit this much harder with a second friend next to the enemy
     comboStep: 0.1,     // COMBO: each friend who hits the same enemy in a row adds this much damage...
     comboMax: 0.3,      // ...up to this much (the chain starts again when the enemies' turns come)
@@ -346,7 +366,7 @@ window.GAME_DATA = {
     furyMax: 24,        // Manggon's RAGE bar: full at this much...
     furyDealt: 1,       // ...he gains this much RAGE for every point of damage he deals...
     furyTaken: 0.5,     // ...and this much for every point he takes (also the hits he takes for a friend)
-    guardRange: 1,      // Bodyguard: friends this many squares away (corners count) are covered: 1 = the 3x3 around him
+    guardRange: 1,      // Bodyguard: friends this many squares away (corners count) are covered: 1 = the 3x3 around him (how many: guardMax in difficulty)
     goldTurns: 3,       // Manggon's Golden Body: how many of his own turns it lasts (he cannot walk meanwhile)...
     goldReduce: 0.5,    // ...and the share of every hit on him that it blocks
     pushBonus: 2,       // Manggon's Push: atk + this + 0..2 damage, and the enemy slides back 1 square
@@ -577,13 +597,14 @@ window.GAME_DATA = {
     floors: 4,
     rooms: 6,
     start: { floor: 3, room: 3 },     // your classroom
+    english: { floor: 2, room: 4 },   // room 224, English with Teacher Kongpandin
     // The MEP classes are on floor 3: room 231 = M.1, 232 = M.2, 233 = M.3 (your class).
     // The MEP Lab (the boss fight) is NOT here: it is in Building 9, room 921 (see campus below).
     lockedText: "The door is locked. (placeholder - tell me who sits in this room and what happens there)",
     roomNotes: {},   // text for rooms that stay locked: "floor-room": ["line", ...]
     notice: {
       1: ["NOTICE BOARD: Floor 1. Lost property: one pencil case, slightly broken. (placeholder joke)"],
-      2: ["NOTICE BOARD: Floor 2. Please do not throw furniture. (placeholder joke)"],
+      2: ["NOTICE BOARD: Floor 2. ENGLISH (224): bring a dictionary and a towel."],
       3: ["NOTICE BOARD: Floor 3 (MEP).", "M.3 MEP: SCIENCE TEST TODAY at the MEP Lab, Building 9, Room 921. Teacher Nette says: bring a pen, a clean sheet of paper, and courage."],
       4: ["NOTICE BOARD: Floor 4. You can see the whole school from here. (placeholder)"]
     }
@@ -680,11 +701,13 @@ window.GAME_DATA = {
     goggles: { name: "Lab Goggles", desc: "+20 max HP.", maxHp: 20 },
     ruler:   { name: "History Ruler", desc: "+15% damage.", dmgUp: 0.15 },
     shades:  { name: "Boss Shades", desc: "Takes 15% less damage.", armor: 0.15 },
+    belt:    { name: "Lifting Belt", desc: "+10 max HP and 10% less damage.", maxHp: 10, armor: 0.1 },
     cap:     { name: "Partimer Cap", desc: "+10 max HP and +5% damage.", maxHp: 10, dmgUp: 0.05 }
   },
   drops: {
     nette:   { gear: "goggles", items: { candy: 2, yadom: 1 } },
     supinij: { gear: "ruler",   items: { candy: 2, lunch: 1 } },
+    kongpandin: { gear: "belt", items: { candy: 2, lunch: 2 } },
     thanet:  { gear: "cap",     items: { candy: 1, lunch: 1 } }
   },
 
@@ -721,6 +744,11 @@ window.GAME_DATA = {
         "Sugus: The last one. Teacher Supinij, Phanurangsi, room 625.",
         "Sugus: Any friend who is not in your gang will stand beside her.",
         "Sugus: To win you must beat HER and every friend who stands with her. Choose your gang well."
+      ],
+      kongpandin: [
+        "Sugus: One more, and this one is STRONG. Teacher Kongpandin, English. Building 2, floor 2, room 224.",
+        "Sugus: He makes you lift. Press at the right moment for the dumbbell. Press like crazy for the deadlift. Lift it and nothing hurts.",
+        "Sugus: He also has a motorcycle. You cannot lift that one."
       ]
     },
 
@@ -742,6 +770,13 @@ window.GAME_DATA = {
       supinij: [
         "Sugus: Supinij too?! Come to my chair, room 233. I have something for you."
       ],
+      gym: [
+        "Sugus: You thought you were finished? There is one more teacher. Kongpandin. English. Arms like my chair.",
+        "Sugus: Building 2, floor 2, room 224. Warm up first."
+      ],
+      gymwin: [
+        "Sugus: You out-lifted Kongpandin?! Respect. I will stay sitting. That is MY exercise."
+      ],
       side: [
         "Sugus: Is my job done? Come and tell me. I am sitting. As always."
       ]
@@ -753,7 +788,14 @@ window.GAME_DATA = {
     dialMissed: "Sugus: Yes! I called you. Listen.",
     dialStranger: "Sugus: Who is this? Come and talk to me first. Building 2, floor 3, beside room 233.",
     dialReward: "Sugus: Come to my chair. I have something for you.",
-    dialSide: "Sugus: And my job? Done? Then come and tell me."
+    dialSide: "Sugus: And my job? Done? Then come and tell me.",
+    // you keep calling about the same thing (QUESTS.nagging): angrier every time, after the last one he hangs up and sulks
+    nag: [
+      ["Sugus: You again? I just told you. Boss does not repeat himself."],
+      ["Sugus: STOP CALLING ME! I am trying to sit here!"],
+      ["Sugus: THAT IS IT! Call me one more time and you carry this chair. With ME in it!", "BIG BOSS hangs up on you."]
+    ],
+    nagBusy: "It rings and rings. BIG BOSS is angry and does not pick up. Try again in a minute."
   },
 
   // side quests, in any order. Report back to Sugus for the reward. (A new one also needs an entry in JOBS of quest-board.js.)
@@ -837,6 +879,18 @@ window.GAME_DATA = {
       "Supinij: '...Well. You will be in my next lesson as an example.'"
     ],
     historyLost: ["You wake up back in the classroom, still hearing dates. Teacher Supinij can wait. Try again!"],
+    englishDoor: [
+      "BUILDING 2  -  ROOM 224  -  ENGLISH",
+      "Half classroom, half gym. The irregular verbs hang next to a rack of dumbbells. A red motorcycle is parked by the window.",
+      "Kongpandin: 'Good morning, class! Today we learn heavy vocabulary. VERY heavy.'",
+      "Kongpandin: 'Lift with your legs, speak with your heart. Ready? Three, two, one!'"
+    ],
+    englishDoorWon: ["The English room smells of chalk and protein shake.", "Kongpandin: 'Back for another set? I like that. Good form!'"],
+    englishWin: [
+      "Teacher Kongpandin puts the last dumbbell back on the rack and shakes everybody's hand.",
+      "Kongpandin: 'Excellent form. Excellent English. You pass!'"
+    ],
+    englishLost: ["You wake up back in the classroom with very sore arms. Teacher Kongpandin can wait. Try again!"],
     intro: [
       "BUILDING 2  -  FLOOR 3  -  ROOM 233  (M.3 MEP)",
       "It is science test day. Teacher Nette is waiting in the MEP Lab, and {me} did not study. (placeholder story)",
@@ -866,6 +920,11 @@ window.GAME_DATA = {
         "{me} ran away like a failure!",
         "Teacher Supinij calls after you: 'The timeline is not finished, you know.'",
         "The history room is open if you want to try again."
+      ],
+      kongpandin: [
+        "{me} ran away like a failure!",
+        "Kongpandin: 'Good cardio! Come back when you want to lift.'",
+        "The English room is open if you want to try again."
       ],
       thanet: [
         "{me} ran away like a failure!",

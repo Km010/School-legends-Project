@@ -7,6 +7,17 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.3.0
+- New boss: TEACHER KONGPANDIN (English, Building 2, floor 2, room 224; battle-gym.js). He is the last fight, after BIG BOSS's reward, and drops the LIFTING BELT. His skills:
+  - WEIGHT TRAINING: press SPACE / click / tap when the arrow is in the green. Every good rep takes damage away, all good = no damage.
+  - DEADLIFT: press as fast as you can. Lifted in time = no damage.
+  - MOTORCYCLE: he rides at a friend and back, like PK's black PCX.
+  - Numbers: `gymHp` and `gym` in D.difficulty. Online, the owner of the friend does the exercise and the host tells everybody the result (COOP.mini); a player who drops out counts as not lifted.
+- Manggon's Bodyguard covers only the nearest friends: 3 on EASY, 2 on NORMAL, 1 on HARD and IMPOSSIBLE (`guardMax`). A small GRD tag shows who is covered.
+- Campus: the Multi Dome and the canteen have the plain sheet-metal roof of the real Multi Dome (one ridge across the middle).
+- Only BIG BOSS opens the quest board: the boards in the corridor and outside Building 2 and the phone's QUESTS app are gone.
+- Calling BIG BOSS again and again about the same thing makes him angry (three steps). Then he does not pick up for a minute.
+
 ## 1.2.0
 - The QUEST BOARD: quests are notes pinned on a wooden board (quest-board.js). Open a note to see the picture, the words, the place, what is left to do and the reward; ACCEPT, FOLLOW (the gold arrow), DROP, HAND IN, ASK BIG BOSS. Boards stand beside BIG BOSS and outside Building 2; the phone's QUESTS app opens the same board. "!" and "?" float over BIG BOSS and the boards, and a ribbon says QUEST ACCEPTED / QUEST COMPLETE.
 - Side jobs can be taken in any order and several at once. Old saves are converted (registry "quests": `jobs` and `follow` instead of `side`, `active`, `track`, `pick`).

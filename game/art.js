@@ -491,6 +491,81 @@ ART.sprites = {
     "bbbbbbbbbb"
   ] },
 
+  // ---- Teacher Kongpandin (English): short hair, a friendly grin, a tight navy polo and arms from years in the gym ----
+  kongpandin: { w: 18, outline: true, face: 8, rows: [
+    "......hHHhhh......",
+    ".....hHHhhhhh.....",
+    ".....hhhhhhhh.....",
+    ".....hdsssssh.....",
+    ".....shhsshhS.....",
+    ".....sskssksS.....",
+    ".....dsRwwRsS.....",
+    "......sssSSs......",
+    "...sBbbbVVbbbBS...",
+    "..ssbLbbVVbbbBSS..",
+    ".dssbbbbyybbbBSSS.",
+    ".dsSbbbbyybbbBsSS.",
+    "..ssSbbbbbbbBssS..",
+    "...sSjjjjjjjjsS...",
+    ".....JJjjjjjj.....",
+    ".....JJj..Jjj.....",
+    ".....Jjj..Jjj.....",
+    "....Jkkk..kkkJ...."
+  ] },
+  dumbbell: { w: 14, outline: true, rows: [
+    ".JJ........jj.",
+    "jJJj......jJJj",
+    "jJJjmmmmmmjJJj",
+    "jJJjMMMMMMjJJj",
+    "jJJj......jJJj",
+    ".jj........jj."
+  ] },
+  barbell: { w: 30, outline: true, rows: [
+    "..rr......................rr..",
+    ".JrRr....................rRrJ.",
+    ".JrRrmmmmmmmmmmmmmmmmmmmmrRrJ.",
+    "mJrRrMMMMMMMMMMMMMMMMMMMMrRrJm",
+    ".JrRr....................rRrJ.",
+    "..rr......................rr.."
+  ] },
+  // a rack of dumbbells: it blocks a square in his fight
+  dumbrack: { w: 16, outline: true, rows: [
+    "jjmmjj....jjmmjj",
+    "JJmmJJ....JJmmJJ",
+    "RRRRRRRRRRRRRRRR",
+    "xxxxxxxxxxxxxxxx",
+    ".jjmmjj..jjmmjj.",
+    ".JJmmJJ..JJmmJJ.",
+    "RRRRRRRRRRRRRRRR",
+    "xxxxxxxxxxxxxxxx",
+    ".jj..........jj.",
+    ".jj..........jj."
+  ] },
+  // his big red motorcycle
+  moto: { w: 26, outline: true, rows: [
+    "..................mmm.....",
+    "...................JJ.....",
+    "..........xrrrrr..jJJy....",
+    "..jjjjjj.xrrrwrrrrrJJyy...",
+    ".rjkkkkkkxrrrrrrrrrrj.....",
+    ".r..jjkkkmmJmmJrrrr.jj....",
+    "...JkkkJjmmMmmMJjj.Jkkkj..",
+    "..kkkkkkkjMMMMMjj.kkkkkkk.",
+    "..kkmmmkkmmmmmmmm.kkmmmkk.",
+    "..kkmwmkkj........kkmwmkk.",
+    "..kkmmmkk.........kkmmmkk.",
+    "...kkkkk...........kkkkk.."
+  ] },
+  i_belt: { w: 12, outline: true, rows: [
+    ".jjjjjjjjjj.",
+    "jJJJJJJJJJJj",
+    "jJJJyyyyJJJj",
+    "jJJJy..yJJJj",
+    "jJJJyyyyJJJj",
+    "jJJJJJJJJJJj",
+    ".jjjjjjjjjj."
+  ] },
+
   // ---- Cha-em (teacher's pet): neat black bob, glasses, school uniform, books in one arm, other hand raised ----
   chaem: { w: 14, outline: true, face: 8, rows: [
     "....hHHhhh....",
@@ -1477,6 +1552,39 @@ ART.side.supinij = {
   far: false,
   item: { rows: ["LyB", "bcc", "bBB"], dx: -3, dy: -1 },
   eyes: [[4, 4]], lid: "q"
+};
+
+// ---- Teacher Kongpandin: short hair, big chest, navy polo, very big arms ----
+ART.side.kongpandin = {
+  rows: [
+    "......hHHhhh......",
+    ".....hHHhhhhh.....",
+    ".....hhhhhhhh.....",
+    ".....ssshhhhh.....",
+    ".....hhsshhhh.....",
+    ".....sksssshS.....",
+    "....ssssssssS.....",
+    ".....RwssssS......",
+    ".....bbbbbbbB.....",
+    "....bbbbbbbbB.....",
+    "...bLbbbbbbbB.....",
+    "...bbbbbbbbbB.....",
+    "....bbbbbbbbB.....",
+    ".....jjjjjjj......",
+    ".....jjjjjjj......",
+    ".....JJj.jjj......",
+    ".....JJj.jjj......",
+    "....Jkk.Jkkk......"
+  ],
+  legs: {
+    stride: ["....JJj...jjj.....", "...JJj.....jjj....", "..Jkk......kkk...."],
+    stride2: ["....jjj...JJj.....", "...jjj.....JJj....", "..kkk......Jkk...."],
+    lift:   ["......JJjjj.......", "......JJjkkk......", ".....Jkkk........."],
+    kick:   ["....JJjjjj........", "kkJJj..jjj........", "......Jkkk........"]
+  },
+  arm: { x: 7, y: 9, len: 5, w: 3, sleeve: 2, c: "b", d: "B", line: "B" },
+  far: false,
+  eyes: [[6, 5]], lid: "S"
 };
 
 // ---- Cha-em: neat black bob, glasses, school uniform, books, the far hand up to answer ----

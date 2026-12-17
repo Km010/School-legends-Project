@@ -840,7 +840,6 @@ class CampusScene extends MapScene {
     this.pieces = CAMPUS.drawWorld(this, T);
     this.halls = this.pieces.halls;                       // tables, stage, hoops, posts get in the way
     this.halls.forEach(function (hall) { Array.prototype.push.apply(self.solids, hall.solids); });
-    QUESTBOARD.prop(this, 3990, 690);                           // the quest board by the door of building 2
     // the fence around the school, and the red tile roofs over the two open halls (campus-walls.js)
     Array.prototype.push.apply(this.solids, CAMPUS.addFence(this, T, this.pieces));
     this.roofs = this.halls.map(function (hall) { return CAMPUS.addRoof(self, hall, hall.name, self.pieces); });

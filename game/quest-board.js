@@ -1,8 +1,5 @@
 // quest-board.js - the QUEST BOARD: a wooden board full of pinned notes, like in an old role-playing game.
-//   QUESTBOARD.open(scene, { at: "sugus" })   beside BIG BOSS: take jobs, hand them in, ask him about a quest
-//   QUESTBOARD.open(scene, { at: "board" })   a board in the school: read and take jobs
-//   QUESTBOARD.open(scene, { at: "phone", onClose: fn })   the QUESTS app: read, follow, drop
-//   QUESTBOARD.prop(scene, x, y)              puts a board you can read on the map
+//   QUESTBOARD.open(scene)                    take jobs, hand them in, ask about a quest. Only BIG BOSS opens it (QUESTS.talk)
 //   QUESTBOARD.banner(scene, title, text)     the ribbon "QUEST ACCEPTED" / "QUEST COMPLETE"
 // The rules (what is done, what the arrow follows, rewards) are in quests.js; the jobs themselves are in data.js.
 
@@ -14,6 +11,7 @@ const QUESTBOARD = {
     gangster: { head: "WANTED",          pic: ["thanet"],  drop: "thanet" },
     nette:    { head: "CHALLENGE!",      pic: ["nette"],   drop: "nette" },
     supinij:  { head: "CHALLENGE!",      pic: ["supinij"], drop: "supinij" },
+    kongpandin: { head: "HEAVY CHALLENGE!", pic: ["kongpandin"], drop: "kongpandin" },
     shades:   { head: "BOUNTY",          pic: ["i_shades"], title: "The Boss's gift", gear: "shades",
                 body: ["Finish every quest in the top row, then come to my chair."] }
   },
@@ -25,7 +23,7 @@ const QUESTBOARD = {
     homework: { head: "HELP WANTED!", pic: ["a_quest"], where: "(Phanurangsi, ground floor)",
                 steps: [["Read the Phanurangsi notice board", "read"]] }
   },
-  RANKS: [[9, "SCHOOL LEGEND"], [6, "HERO"], [3, "HELPER"], [0, "ROOKIE"]]
+  RANKS: [[10, "SCHOOL LEGEND"], [6, "HERO"], [3, "HELPER"], [0, "ROOKIE"]]
 };
 
 // every note on the board, top row first: { id, kind: "main" | "job" | "gift", state, ... }
@@ -34,12 +32,14 @@ QUESTBOARD.notes = function (reg) {
   var q = QUESTS.state(reg);
   var main = QUESTS.main(reg);
   var now = main.find(function (m) { return !m.done; });
-  var out = main.map(function (m) {
+  var need = main.filter(function (m) { return !m.extra; }), all = need.every(function (m) { return m.done; });     // what the gift asks for
+  var story = function (m) {
     var s = QUESTBOARD.STORY[m.id];
     var steps = [{ text: m.text, done: m.done, count: m.id === "gang" && !m.done ? Math.min(3, reg.get("recruited").length) + "/3" : "" }];
-    return { id: m.id, kind: "main", state: m.done ? "done" : "active", now: m === now, head: s.head, pic: s.pic, title: m.text, where: m.where,
+    return { id: m.id, kind: "main", state: m.done ? "done" : (m.extra && !q.shades ? "locked" : "active"), now: m === now, head: s.head, pic: s.pic, title: m.text, where: m.where,
       body: s.body || D.sugus.main[m.id], steps: steps, loot: s.drop ? D.drops[s.drop] : null };
-  });
+  };
+  var out = need.map(story);
   D.quests.forEach(function (job) {
     var s = QUESTBOARD.JOBS[job.id];
     var st = q.jobs[job.id];
@@ -52,19 +52,19 @@ QUESTBOARD.notes = function (reg) {
       head: s.head, pic: s.pic, title: job.name, where: s.where, body: job.ask, steps: steps, loot: job.reward });
   });
   var g = QUESTBOARD.STORY.shades;
-  out.push({ id: "shades", kind: "gift", state: q.shades ? "done" : (now ? "locked" : "ready"), head: g.head, pic: g.pic, title: g.title,
+  out.push({ id: "shades", kind: "gift", state: q.shades ? "done" : (all ? "ready" : "locked"), head: g.head, pic: g.pic, title: g.title,
     where: "(Building 2, floor 3, by room 233)", body: g.body, loot: { gear: g.gear },
-    steps: [{ text: "Finish the story quests", done: !now, count: main.filter(function (m) { return m.done; }).length + "/" + main.length },
+    steps: [{ text: "Finish the story quests", done: all, count: need.filter(function (m) { return m.done; }).length + "/" + need.length },
             { text: "Collect your reward from BIG BOSS", done: !!q.shades }] });
-  return out;
+  return out.concat(main.filter(function (m) { return m.extra; }).map(story));        // the strong one, after everything else
 };
 
-// a job to take, or one to hand in? ("!", "?" or "") - shown above BIG BOSS and the boards
-QUESTBOARD.mark = function (reg, atBoss) {
+// a job to take, or one to hand in? ("!", "?" or "") - shown above BIG BOSS
+QUESTBOARD.mark = function (reg) {
   var q = QUESTS.state(reg);
-  if (!q.met) return atBoss ? "!" : "";
+  if (!q.met) return "!";
   var list = QUESTBOARD.notes(reg);
-  if (atBoss && list.some(function (n) { return n.state === "ready"; })) return "?";
+  if (list.some(function (n) { return n.state === "ready"; })) return "?";
   return list.some(function (n) { return n.state === "open"; }) ? "!" : "";
 };
 
@@ -165,7 +165,7 @@ QUESTBOARD.paint = function (scene) {
       }
     });
   }
-  paper("qb_note_a", 43, 64); paper("qb_note_b", 53, 62); paper("qb_big", 184, 162, true);
+  paper("qb_note_a", 43, 64); paper("qb_note_b", 49, 62); paper("qb_big", 184, 162, true);
 
   make("qb_pin", 5, 6, function (r) {
     r("rgba(0,0,0,0.3)", 2, 4, 3, 2); r("#20222a", 0, 0, 5, 5); r("#b9c0cc", 1, 1, 3, 3); r("#ffffff", 1, 1, 1, 1); r("#767d8a", 3, 3, 1, 1);
@@ -188,27 +188,6 @@ QUESTBOARD.paint = function (scene) {
     beam(r, rand, 0, 0, 44, 44); r(DARK, 4, 4, 36, 36); r("#c9b283", 5, 5, 34, 34); r("#d8c496", 5, 5, 34, 16);
     nail(r, 1, 1); nail(r, 40, 1); nail(r, 1, 40); nail(r, 40, 40);
   });
-  make("qb_prop", 34, 34, function (r, rand) {            // the board you find on the map
-    r("rgba(0,0,0,0.25)", 2, 32, 31, 2);
-    beam(r, rand, 3, 5, 4, 28); beam(r, rand, 27, 5, 4, 28);
-    r(DARK, 4, 7, 26, 19); r("#7c3f2a", 5, 8, 24, 17); r("#693120", 5, 13, 24, 1); r("#693120", 5, 19, 24, 1);
-    beam(r, rand, 0, 2, 34, 5); beam(r, rand, 2, 24, 30, 4);
-    [[7, 9, 6, 8], [15, 10, 5, 6], [22, 9, 6, 7], [9, 18, 7, 6], [19, 18, 7, 5]].forEach(function (q, i) {
-      r("#ecd6a4", q[0], q[1], q[2], q[3]); r("#9c7740", q[0], q[1] + q[3] - 1, q[2], 1);
-      r("#6b4f3a", q[0] + 1, q[1] + 2, q[2] - 2, 1); r("#6b4f3a", q[0] + 1, q[1] + 4, q[2] - 3, 1);
-      r(i % 2 ? "#b9c0cc" : "#d8483c", q[0] + 2, q[1], 1, 1);
-    });
-    r("#ffd866", 14, 3, 6, 2);
-  });
-};
-
-// a board standing on the map (y = where it meets the ground)
-QUESTBOARD.prop = function (scene, x, y) {
-  QUESTBOARD.paint(scene);
-  scene.add.image(x, y, "qb_prop").setOrigin(0.5, 1).setScale(3).setDepth(y);
-  scene.solids.push({ x: x - 45, y: y - 26, w: 90, h: 26 });
-  scene.interactables.push({ x: x, y: y + 14, tag: "questboard", name: "READ THE QUEST BOARD", top: y - 104,
-    act: function () { QUESTBOARD.open(scene, { at: "board" }); } });
 };
 
 /* ---------------- the ribbon ---------------- */
@@ -235,10 +214,9 @@ QUESTBOARD.banner = function (scene, title, text) {
 };
 
 /* ---------------- the board on the whole screen ---------------- */
-QUESTBOARD.open = function (scene, opt) {
+QUESTBOARD.open = function (scene) {
   if (scene.questBoard) return;
-  opt = opt || {};
-  var reg = scene.registry, at = opt.at || "board";
+  var reg = scene.registry;
   var INK = "#3a2412", RED = "#8a2c22", FADED = "#7d6238";
   var notes = QUESTBOARD.notes(reg);
   var objs = [], page = [], cards = [], sel = 0, open = null, btns = [], btn = 0, busy = false, msg = null, sure = null;
@@ -278,14 +256,13 @@ QUESTBOARD.open = function (scene, opt) {
     wipe(page); wipe(objs);
     LINEUP.pad(scene, false);
     gone();
-    if (!quiet && opt.onClose) opt.onClose();
   }
   function followed(n) { return QUESTS.followId(reg) === n.id; }
 
   /* ---- the board ---- */
   function card(n, i) {
-    var top = i < 5, w = top ? 129 : 159, h = top ? 192 : 186;
-    var x = top ? 110 + i * 145 : 130 + (i - 5) * 180, y = top ? [92, 84, 95, 86, 93][i] : [306, 313, 304, 311][i - 5];
+    var top = i < 5, w = top ? 129 : 147, h = top ? 192 : 186;
+    var x = top ? 110 + i * 145 : 94 + (i - 5) * 153, y = top ? [92, 84, 95, 86, 93][i] : [306, 313, 304, 311, 305][i - 5];
     var d = 5303, left = x - w / 2, from = objs.length;
     var locked = n.state === "locked", paper = top ? "qb_note_a" : "qb_note_b";
     var c = { n: n, x: x, up: false };
@@ -309,7 +286,7 @@ QUESTBOARD.open = function (scene, opt) {
       var t = text(objs, d + 4, x, y + h - 20, label[0], 8, label[1], { backgroundColor: label[2], padding: { x: 5, y: 3 } }).setOrigin(0.5);
       if (n.state === "open" || n.state === "ready") scene.tweens.add({ targets: t, alpha: 0.55, duration: 520, yoyo: true, repeat: -1 });
     }
-    if (n.kind !== "job" && !label) put(objs, scene.add.image(x + (top ? 0 : 56), y + h - 18, n.state === "done" ? "qb_wax_ok" : "qb_wax").setScale(2), d + 3);
+    if (n.kind !== "job" && !label) put(objs, scene.add.image(x + (top ? 0 : 52), y + h - 18, n.state === "done" ? "qb_wax_ok" : "qb_wax").setScale(2), d + 3);
     if (followed(n) && n.state !== "done") put(objs, scene.add.image(left + 15, y + 16, "star").setScale(1.8), d + 4);
     c.edge = put(objs, scene.add.rectangle(x, y + h / 2, w + 6, h + 4).setStrokeStyle(4, 0xffd866), d + 4).setVisible(false);
     c.objs = objs.slice(from);
@@ -361,7 +338,7 @@ QUESTBOARD.open = function (scene, opt) {
     text(objs, 5303, 30, 556, "RANK", 8, "#e8c98a");
     text(objs, 5303, 30, 574, rank, 10, UI.GOLD);
     notes.forEach(function (n, i) { put(objs, scene.add.image(206 + i * 28, 575, n.state === "done" ? "qb_wax_ok" : "qb_wax").setScale(2).setAlpha(n.state === "done" ? 1 : 0.28), 5303); });
-    text(objs, 5303, 456, 575, got + "/" + notes.length, 10, "#ffffff", { raw: true }).setOrigin(0, 0.5);
+    text(objs, 5303, 204 + notes.length * 28, 575, got + "/" + notes.length, 10, "#ffffff", { raw: true }).setOrigin(0, 0.5);
     msg = text(objs, 5304, 400, 547, hint(), 8, "#fff3d6", { stroke: "#1a0e08", strokeThickness: 4 }).setOrigin(0.5);
     var shut = text(objs, 5306, 770, 562, "CLOSE  X", 9, UI.GOLD, { backgroundColor: "#4a2816", padding: { x: 9, y: 6 } }).setOrigin(1, 0);
     shut.setInteractive({ useHandCursor: true }).on("pointerdown", function () { if (!open && !busy) close(); });
@@ -371,21 +348,20 @@ QUESTBOARD.open = function (scene, opt) {
   /* ---- one note, opened ---- */
   // what you can do with it
   function actions(n) {
-    var list = [], boss = at === "sugus", mine = n.state === "active" || n.state === "ready";
-    if (n.kind === "job" && n.state === "open" && at !== "phone") list.push(["ACCEPT", accept]);
-    if (n.kind !== "main" && n.state === "ready" && boss) list.push([n.kind === "job" ? "HAND IN" : "COLLECT", handIn]);
+    var list = [], mine = n.state === "active" || n.state === "ready";
+    if (n.kind === "job" && n.state === "open") list.push(["ACCEPT", accept]);
+    if (n.kind !== "main" && n.state === "ready") list.push([n.kind === "job" ? "HAND IN" : "COLLECT", handIn]);
     // the arrow can follow the story (its next quest) or a job
     if (mine && !followed(n) && (n.kind !== "main" || n.now)) list.push(["FOLLOW", follow]);
-    if (boss && n.state === "active") list.push(["ASK BIG BOSS", ask]);
+    if (n.state === "active") list.push(["ASK BIG BOSS", ask]);
     list.push(["GO BACK", back]);
     if (n.kind === "job" && mine) list.push(["DROP", drop]);            // last, so ENTER does not land on it
     return list;
   }
   function advice(n) {
     if (n.state === "done" || (n.kind === "gift" && n.state === "locked")) return "";
-    if (n.state === "locked") return "TALK TO BIG BOSS FIRST.";
-    if (n.state === "open") return at === "phone" ? "TAKE THIS JOB AT A QUEST BOARD." : "";
-    if (n.state === "ready" && at !== "sugus") return "GO TO BIG BOSS FOR YOUR REWARD.";
+    if (n.state === "locked") return n.kind === "main" ? "GET YOUR REWARD FROM BIG BOSS FIRST." : "TALK TO BIG BOSS FIRST.";
+    if (n.state === "open") return "";
     return followed(n) ? "THE GOLD ARROW FOLLOWS THIS QUEST." : "";
   }
 
@@ -482,7 +458,7 @@ QUESTBOARD.open = function (scene, opt) {
   function accept() {
     QUESTS.accept(reg, open.id);
     SND.sfx("join");
-    if (at === "sugus") VOICE.say("sugus", "job");
+    VOICE.say("sugus", "job");
     redo();
     QUESTBOARD.banner(scene, "QUEST ACCEPTED", open.title);
   }
@@ -545,7 +521,7 @@ QUESTBOARD.open = function (scene, opt) {
 
   // start on the note that matters most: one to hand in, then a new one, then the story
   var first = notes.findIndex(function (n) { return n.state === "ready"; });
-  if (first < 0 && at !== "phone") first = notes.findIndex(function (n) { return n.state === "open"; });
+  if (first < 0) first = notes.findIndex(function (n) { return n.state === "open"; });
   if (first < 0) first = notes.findIndex(function (n) { return n.now; });
   sel = Math.max(0, first);
   scene.questBoard = true;

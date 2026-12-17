@@ -129,12 +129,12 @@ Object.assign(BattleScene.prototype, {
         onUpdate: function () {
           self.setUnitPos(u, x0 + (x1 - x0) * t.v, y0 + (y1 - y0) * t.v);
           u.img.y = u.y - 16;                                  // PK sits on the scooter
-          bike.setPosition(u.x, u.y + 2).setDepth(u.img.depth - 0.5);
+          bike.setPosition(u.x, u.y + 2).setDepth(u.img.depth + (bike.front ? 0.5 : -0.5));
         },
         onComplete: function () {
           self.placeUnit(state, p.c, p.r);
           u.img.y = u.y - 16;
-          bike.setPosition(u.x, u.y + 2).setDepth(u.img.depth - 0.5);
+          bike.setPosition(u.x, u.y + 2).setDepth(u.img.depth + (bike.front ? 0.5 : -0.5));
           step();
         }
       });

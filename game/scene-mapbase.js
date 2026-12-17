@@ -100,22 +100,26 @@ class MapScene extends Phaser.Scene {
       this.openDialog(D.text.intro);
     } else if (data && data.result === "won") {
       var who = data.boss;
-      var lines = (who === "thanet" ? D.text.gangWin : (who === "supinij" ? D.text.historyWin : D.text.winLines)).slice();
-      var payer = who === "thanet" ? "Thanet" : (who === "supinij" ? "Teacher Supinij" : "Teacher Nette");
+      // what they say, who hands over the bill, what you did
+      var end = {
+        thanet:     [D.text.gangWin, "Thanet", "You cleared the Partimer Gangster! Tell BIG BOSS Sugus."],
+        supinij:    [D.text.historyWin, "Teacher Supinij", "You passed history class!"],
+        kongpandin: [D.text.englishWin, "Teacher Kongpandin", "You passed English class! And leg day."]
+      }[who] || [D.text.winLines, "Teacher Nette", "Chapter 1 complete! More friends and chapters can be added in data.js."];
+      var lines = end[0].slice(), payer = end[1];
       if (data.paid > 0) {
         lines.push(payer + " hands {me} the repair bill: " + data.paid + " gold.");
         lines.push("{me}: ...I gotta pay for it.");
       } else {
         lines.push("Nothing got broken. {me} is as surprised as everyone else.");
       }
-      lines.push(who === "thanet" ? "You cleared the Partimer Gangster! Tell BIG BOSS Sugus."
-        : (who === "supinij" ? "You passed history class!" : "Chapter 1 complete! More friends and chapters can be added in data.js."));
+      lines.push(end[2]);
       this.openDialog(lines);
       if (data.saved) this.toast("GAME SAVED");
     } else if (data && data.result === "ran") {
       this.openDialog((D.text.ranAway[data.boss] || D.text.ranAway.nette).slice());
     } else if (data && data.result === "lost") {
-      this.openDialog(data.boss === "supinij" ? D.text.historyLost : (data.boss === "thanet" ? D.text.gangLost : D.text.lostWake));
+      this.openDialog({ supinij: D.text.historyLost, thanet: D.text.gangLost, kongpandin: D.text.englishLost }[data.boss] || D.text.lostWake);
     }
   }
 
@@ -458,6 +462,16 @@ class MapScene extends Phaser.Scene {
     }
     var fight = function () { self.pickLineup(function () { self.startBattle({ boss: "supinij", rivals: rivals }); }); };
     this.openDialog(lines, again ? function () { LINEUP.ask(self, "FIGHT AGAIN?", "YES, FIGHT", fight); } : fight);
+  }
+
+  // Building 2, room 224: talk, then fight Teacher Kongpandin.
+  enterEnglish() {
+    var self = this;
+    var again = !!this.registry.get("wonGym");
+    var fight = function () { self.pickLineup(function () { self.startBattle({ boss: "kongpandin" }); }); };
+    this.openDialog((again ? D.text.englishDoorWon : D.text.englishDoor).slice(), again
+      ? function () { LINEUP.ask(self, "FIGHT AGAIN?", "YES, FIGHT", fight); }
+      : fight);
   }
 
   // before a fight: choose who acts first (nothing to choose when you are alone)

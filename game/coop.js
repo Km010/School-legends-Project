@@ -140,8 +140,9 @@ COOP.emit = function (name, data) {
     } else if (msg.k === "pog") {
       var rtt = Math.max(1, Math.round(performance.now() - msg.t));
       p.ping = p.ping == null ? rtt : Math.round(p.ping * 0.6 + rtt * 0.4);
-    } else if (msg.k === "pos" || msg.k === "act" || msg.k === "sum" || msg.k === "emo") {
+    } else if (msg.k === "pos" || msg.k === "act" || msg.k === "sum" || msg.k === "emo" || msg.k === "mini") {
       msg.s = p.slot;
+      if (msg.k === "mini") { if (p.hero === msg.h) miniSettle(msg.n, msg.v); return; }        // the host tells everybody (miniSettle)
       if (msg.k === "act" && msg.a && (msg.a.t === "skill" || msg.a.t === "wait") && COOP.turn && COOP.turn.n === msg.n) COOP.turn.termSeen = true;
       if (msg.k === "emo" && !(msg.e >= 0 && msg.e < COOP.EMOTES.length)) return;
       if (msg.k !== "sum") relay(peer, msg);
@@ -200,6 +201,7 @@ COOP.emit = function (name, data) {
     else if (msg.k === "pos") peerPos(msg);
     else if (msg.k === "bstart") safe(function () { enterBattle(activeScene(), msg); });
     else if (msg.k === "act") { COOP.inq.push(msg); safe(drain); }
+    else if (msg.k === "minir") safe(function () { miniGot(msg.n, msg.v); });
     else if (msg.k === "tout") safe(function () { onTout(msg); });
     else if (msg.k === "gone") gone(msg.slot);
     else if (msg.k === "away") { var a = playerBySlot(msg.slot); if (a) { markAway(a); } }
@@ -546,6 +548,7 @@ COOP.emit = function (name, data) {
     COOP.inBattle = true; COOP.rngCount = 0;
     COOP.rng = mulberry(msg.seed);
     COOP.battleParty = msg.party; COOP.inq = []; COOP.waitHero = null; COOP.turnNo = 0; COOP.sums = {}; COOP.turn = null; COOP.timedOut = {};
+    minis = {}; miniNow = null;
     COOP.stats = {};
     COOP.forfeit = {};                                                  // everybody who is here plays again
     COOP.players.forEach(function (p) { if (p.away && p.hero) COOP.forfeit[p.hero] = true; });
@@ -651,6 +654,40 @@ COOP.emit = function (name, data) {
     sendAll({ k: "act", s: COOP.me, h: h, a: a, n: COOP.turnNo });
   }
 
+  /* ---- exercises in the enemy's turn (battle-gym.js) ---- */
+  // The player of the friend plays it. Only the HOST's word counts, so that every screen gets the same result even when
+  // somebody drops out: the result goes to the host, and the host tells everybody. n = the number of the exercise in this fight.
+  var minis = {}, miniNow = null;
+  COOP.mini = {
+    // this screen has come to exercise n: done(v) when the result is known. Returns true when it is ours to play.
+    wait: function (n, hero, done) {
+      if (minis[n] !== undefined) { done(minis[n]); return false; }
+      miniNow = { n: n, hero: hero, done: done, at: Date.now() };
+      return mineTurn(hero);
+    },
+    done: function (n, hero, v) {
+      if (COOP.role === "host") miniSettle(n, v); else sendUp({ k: "mini", n: n, h: hero, v: v });
+    }
+  };
+  function miniSettle(n, v) {
+    if (COOP.role !== "host" || !COOP.inBattle || minis[n] !== undefined || !(n > 0 && n < 1e5)) return;
+    v = typeof v === "number" && v >= 0 && v <= 1 ? Math.round(v * 100) / 100 : 0;
+    COOP.link.all({ k: "minir", n: n, v: v });
+    miniGot(n, v);
+  }
+  function miniGot(n, v) {
+    if (minis[n] !== undefined) return;
+    minis[n] = v;
+    var m = miniNow;
+    if (m && m.n === n) { miniNow = null; m.done(v); }
+  }
+  // the host: nobody is there to lift it, or it takes far too long
+  function miniTick() {
+    var m = miniNow;
+    if (!m || !COOP.inBattle || COOP.role !== "host") return;
+    if ((COOP.forfeit[m.hero] && !mineTurn(m.hero)) || !playerOfHero(m.hero) || Date.now() - m.at > (COOP.settings.timer ? COOP.settings.timer + 25 : 180) * 1000) miniSettle(m.n, 0);
+  }
+
   /* ---- the turn timer ---- */
   // every screen counts the same turn. The owner ends their own turn when it runs out; if the owner's screen does not answer,
   // the host ends it for everybody a few seconds later ("tout").
@@ -725,7 +762,7 @@ COOP.emit = function (name, data) {
     // 2. presence on the map
     var lastT = 0;
     game.events.on("prerender", function () { var n = performance.now(); var d = n - lastT; lastT = n; safe(function () { presence(n, d); }); });
-    timers.tick = setInterval(function () { safe(tick); }, 250);
+    timers.tick = setInterval(function () { safe(tick); safe(miniTick); }, 250);
 
     // 3. the fight
     var B = BattleScene.prototype;
@@ -738,7 +775,7 @@ COOP.emit = function (name, data) {
         s.events.once("shutdown", function () {
           var reg = game.registry;
           if (COOP.saved) { reg.set("recruited", COOP.saved.recruited); reg.set("equip", COOP.saved.equip); reg.set("drink", COOP.saved.drink); COOP.saved = null; }
-          COOP.rng = null; COOP.inBattle = false; COOP.waitHero = null; COOP.inq = []; COOP.turn = null;
+          COOP.rng = null; COOP.inBattle = false; COOP.waitHero = null; COOP.inq = []; COOP.turn = null; miniNow = null;
           COOP.emit("turn");
         });
       }

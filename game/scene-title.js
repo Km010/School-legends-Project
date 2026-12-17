@@ -422,7 +422,7 @@ class TitleScene extends Phaser.Scene {
       ["UP / DOWN", "CHOOSE IN MENUS"],
       ["ESC or P", "PAUSE + PARTY INFO"],
       ["TAB", "INVENTORY"],
-      ["V", "PHONE: PARTY, QUESTS, MAP, MUSIC"],
+      ["V", "PHONE: PARTY, MAP, MUSIC"],
       ["F", "BATTLE SPEED x1 / x2"],
       ["MOUSE", "CLICK MENUS. WHEEL: ZOOM"]
     ];

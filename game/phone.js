@@ -203,7 +203,6 @@ PHONE.drawHome = function (app) {
   [["BIG BOSS", "a_call", "#b3302f", function () { PHONE.close(); QUESTS.dial(scene); }, missed],
    ["MUSIC", "a_music", "#2f8a70", function () { PHONE.go("now"); }],
    ["BAG", "a_bag", "#2b4f78", function () { PHONE.close(); INVENTORY.open(scene, { onClose: function () { PHONE.open(scene); } }); }],
-   ["QUESTS", "a_quest", "#5e3fa8", function () { PHONE.close(); QUESTBOARD.open(scene, { at: "phone", onClose: function () { PHONE.open(scene); } }); }],
    ["MAP", "a_map", "#2b4f78", openApp("MAP")],
    ["PARTY", "a_party", "#a44f84", openApp("PARTY")],
    ["SETTINGS", "a_gear", "#3b3b6b", openApp("SETTINGS")]].forEach(function (a) {

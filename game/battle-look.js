@@ -12,6 +12,7 @@ const BATTLEFX = {
     nette:   { light: 0xfff0d8, tint: 0x66e0c8, aura: 0x55f0c0, grade: 0x40d0c0, gradeA: 0.035, mote: 0xaaf0e0, motes: 26 },
     thanet:  { light: 0xdff8f0, tint: 0x7ad8d0, aura: 0xffa040, grade: 0x30b0b0, gradeA: 0.05, mote: 0xc8f4f0, motes: 18 },
     supinij: { light: 0xffd08a, tint: 0xffb860, aura: 0xffc850, grade: 0xff8a30, gradeA: 0.06, mote: 0xffe0a0, motes: 40 },
+    kongpandin: { light: 0xe8f0ff, tint: 0x6aa8ff, aura: 0xff5a40, grade: 0x4080ff, gradeA: 0.035, mote: 0xdfe8ff, motes: 20 },
     dummy:   { light: 0xcfe0ff, tint: 0x6aa8ff, aura: 0x6aa8ff, grade: 0x4070ff, gradeA: 0.04, mote: 0xaac8ff, motes: 18 }
   },
 

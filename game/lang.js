@@ -13,7 +13,7 @@ const LANG = {
   exact: {},
   patterns: [],
   missed: {},         // English shown without a translation (handy when adding new content)
-  speakers: /^(PK|Peach|Auto|Duke|Meily|First|Keano|Khaohom|Manggon|Nette|Cha-em|Yaya|Supinij|Sugus|Thanet|New|Jo|Teacher Nette|Teacher Supinij):\s+([\s\S]+)$/,
+  speakers: /^(PK|Peach|Auto|Duke|Meily|First|Keano|Khaohom|Manggon|Nette|Cha-em|Yaya|Supinij|Kongpandin|Sugus|Thanet|New|Jo|Teacher Nette|Teacher Supinij|Teacher Kongpandin):\s+([\s\S]+)$/,
 
   init: function () {
     if (!LANG.th) return;
@@ -40,7 +40,7 @@ const LANG = {
     var source = en.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\w+)\}/g, function (all, name) {
       names.push(name);
       if (name.charAt(0) === "n") return "(-?\\d+)";
-      if (name.charAt(0) === "w") return "(PK|Peach|Auto|Duke|Meily|First|Keano|Khaohom|Manggon|Yaya|Nette|Cha-em|Supinij|Sugus|LEK)";
+      if (name.charAt(0) === "w") return "(PK|Peach|Auto|Duke|Meily|First|Keano|Khaohom|Manggon|Yaya|Nette|Cha-em|Supinij|Kongpandin|Sugus|LEK)";
       return "(.+?)";
     });
     return {

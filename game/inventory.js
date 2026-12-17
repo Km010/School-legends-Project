@@ -20,6 +20,7 @@ const INVENTORY = {
     goggles: { icon: "i_goggles", note: "Borrowed from the MEP Lab. Forever." },
     ruler:   { icon: "i_ruler",   note: "One metre of pure history." },
     shades:  { icon: "i_shades",  note: "The Boss's spare pair. Look after them." },
+    belt:    { icon: "i_belt",    note: "It smells like hard work. And a little like English." },
     cap:     { icon: "i_cap",     note: "Worn on a part-time job. And on a gang one." },
     phone:   { icon: "i_phone",   note: "Your songs, your playlists, your rules." }
   }

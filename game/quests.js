@@ -39,7 +39,9 @@ const QUESTS = {
       { id: "gang",     done: !!q.gang,                 text: "Get 3 in your gang",          where: "(ask your friends)" },
       { id: "gangster", done: !!reg.get("wonGang"),     text: "Clear the Partimer Gangster", where: "(school toilet, by the canteen)" },
       { id: "nette",    done: !!reg.get("won"),         text: "Beat Teacher Nette",          where: "(Building 9, room 921)" },
-      { id: "supinij",  done: !!reg.get("wonHistory"),  text: "Beat Teacher Supinij",        where: "(Phanurangsi, room 625)" }
+      { id: "supinij",  done: !!reg.get("wonHistory"),  text: "Beat Teacher Supinij",        where: "(Phanurangsi, room 625)" },
+      // extra: after the reward of BIG BOSS
+      { id: "kongpandin", extra: true, done: !!reg.get("wonGym"), text: "Beat Teacher Kongpandin", where: "(Building 2, room 224)" }
     ];
   },
 
@@ -58,7 +60,7 @@ const QUESTS = {
   goals: function (reg) {
     var q = QUESTS.state(reg);
     var next = QUESTS.main(reg).find(function (m) { return !m.done; });
-    var main = next || (q.shades ? null : { id: "shades", text: "Collect your reward from BIG BOSS", where: "(Building 2, floor 3, by room 233)" });
+    var main = next && (!next.extra || q.shades) ? next : (q.shades ? null : { id: "shades", text: "Collect your reward from BIG BOSS", where: "(Building 2, floor 3, by room 233)" });
     var mine = D.quests.filter(function (job) { return q.jobs[job.id] === "active"; });
     var job = mine.find(function (j) { return j.id === q.follow; }) || mine.find(function (j) { return QUESTS.ready(reg, j.id); }) || mine[0];
     var small = null;
@@ -116,6 +118,7 @@ const QUESTS = {
     if (id === "gangster") return { b: "toilet", tag: "gang" };
     if (id === "nette") return { b: "bldg9", floor: 2, tag: "room:1" };
     if (id === "supinij") return { b: "phanu", floor: 2, tag: "room:5" };
+    if (id === "kongpandin") return { b: "building2", floor: D.building2.english.floor, tag: "room:" + D.building2.english.room };
     if (id === "drink") return { b: QUESTS.nearestShop(reg, scene) };
     if (id === "patrol") return { b: QUESTS.state(reg).dome ? "canteen" : "dome" };
     if (id === "homework") return { b: "phanu", floor: 1, tag: "notice" };
@@ -145,11 +148,11 @@ const QUESTS = {
   // First time: his speech, then the quest board. Later: the board at once (with the reward when everything is done).
   talk: function (scene) {
     var reg = scene.registry;
-    if (QUESTS.state(reg).met) return QUESTBOARD.open(scene, { at: "sugus" });
+    if (QUESTS.state(reg).met) return QUESTBOARD.open(scene);
     QUESTS.set(reg, { met: true });
     SAVE.autosave(reg);
     VOICE.say("sugus", "hello");
-    scene.openDialog(D.sugus.meet, function () { QUESTBOARD.open(scene, { at: "sugus" }); });
+    scene.openDialog(D.sugus.meet, function () { QUESTBOARD.open(scene); });
   },
 
   say: function (scene, clip, lines) {
@@ -190,7 +193,7 @@ const QUESTS = {
 
   /* ---------------- the phone: BIG BOSS rings ---------------- */
   // In the order they are checked. The side-quest call is last.
-  CALLS: ["gang", "gangwin", "nette", "supinij"],
+  CALLS: ["gang", "gangwin", "nette", "supinij", "gym", "gymwin"],
 
   callKey: function (reg, id) {
     if (id !== "side") return id;
@@ -209,7 +212,9 @@ const QUESTS = {
       gang: !!q.gang && !reg.get("wonGang"),
       gangwin: !!reg.get("wonGang"),
       nette: !!reg.get("won"),
-      supinij: !!reg.get("wonHistory")
+      supinij: !!reg.get("wonHistory"),
+      gym: !!q.shades && !reg.get("wonGym"),
+      gymwin: !!reg.get("wonGym")
     };
     var story = QUESTS.CALLS.filter(function (id) { return due[id] && !done[id]; });
     if (story.length > 1) {                   // an old save with many wins: only the newest news rings
@@ -282,6 +287,22 @@ const QUESTS = {
     scene.openDialog(lines);
   },
 
+  // Ringing him again and again about the same thing makes him angry: two normal answers, then D.sugus.nag one after the other.
+  // After the last one he does not pick up for a minute. Something new to talk about, or a pause, and he is calm again.
+  NAG_OK: 2, NAG_CALM: 90000, NAG_SULK: 60000,
+  nag: { about: "", n: 0, last: 0, sulk: 0 },
+  // how angry is this call? 0 = not, 1.. = the line of D.sugus.nag, -1 = he does not pick up
+  nagging: function (about, now) {
+    var g = QUESTS.nag;
+    if (g.about !== about || (g.sulk ? now >= g.sulk : now - g.last > QUESTS.NAG_CALM)) g = QUESTS.nag = { about: about, n: 0, last: 0, sulk: 0 };
+    if (g.sulk) return -1;
+    g.n++;
+    g.last = now;
+    var level = Math.max(0, g.n - QUESTS.NAG_OK);
+    if (level >= D.sugus.nag.length) g.sulk = now + QUESTS.NAG_SULK;
+    return level;
+  },
+
   // the BIG BOSS app on the phone: ring him up (a missed call first, then a hint about what to do next)
   dial: function (scene) {
     var reg = scene.registry;
@@ -297,6 +318,16 @@ const QUESTS = {
     } else {
       var now = QUESTS.main(reg).find(function (m) { return !m.done; });
       lines = [D.sugus.dialHello].concat(now && D.sugus.main[now.id] ? D.sugus.main[now.id] : [D.sugus.idle]);
+    }
+    var mad = QUESTS.nagging(lines.join(), Date.now());
+    if (mad < 0) {
+      SND.sfx("error");
+      return scene.openDialog([D.sugus.nagBusy]);
+    }
+    if (mad) {
+      lines = [D.sugus.dialHello].concat(D.sugus.nag[mad - 1]);
+      SND.sfx(mad > 1 ? "hit" : "error");
+      scene.cameras.main.shake(120 + mad * 90, 0.002 * mad);
     }
     VOICE.say("sugus", "job");
     scene.openDialog(lines);
@@ -326,18 +357,18 @@ const QUESTS = {
     return { main: line(LANG.th ? 531 : 542), side: line(LANG.th ? 553 : 559), arrow: arrow, dot: dot, star: null, m: null, s: null, calm: null, ringing: false, marks: [] };
   },
 
-  // "!" = there is a job to take, "?" = there is one to hand in, floating over BIG BOSS and the quest boards
+  // "!" = there is a job to take, "?" = there is one to hand in, floating over BIG BOSS
   updateMarks: function (scene, ui, time, free) {
     if (!(ui.markT > time)) {                              // look again four times a second
       ui.markT = time + 250;
       scene.interactables.forEach(function (it) {
-        if (it.tag !== "sugus" && it.tag !== "questboard") return;
+        if (it.tag !== "sugus") return;
         var m = ui.marks.find(function (x) { return x.it === it; });
         if (!m) {
           m = { it: it, text: UI.text(scene, it.x, it.top, "", 20, UI.GOLD, { raw: true, stroke: "#3a2412", strokeThickness: 7 }).setOrigin(0.5, 1).setDepth(4479).setVisible(false) };
           ui.marks.push(m);
         }
-        m.sign = QUESTBOARD.mark(scene.registry, it.tag === "sugus");
+        m.sign = QUESTBOARD.mark(scene.registry);
         if (m.text.text !== m.sign) m.text.setText(m.sign);
       });
     }

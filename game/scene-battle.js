@@ -438,7 +438,8 @@ class BattleScene extends Phaser.Scene {
     // Nette's banner: what she is up to, and her health
     UI.panel(this, 316 + DX, 6, 344, 48).setDepth(100);
     this.moodText = UI.text(this, 488 + DX, 20, "", 8, "#e8efe8").setOrigin(0.5).setDepth(101);
-    UI.text(this, 330 + DX, 33, this.def.short, 8, "#ffffff").setDepth(101);
+    var shortName = UI.text(this, 330 + DX, 33, this.def.short, 8, "#ffffff").setDepth(101);
+    if (shortName.width > 62) shortName.setScale(62 / shortName.width, 1);                              // a long name stays left of the bar
     this.bossBar = new UI.HpBar(this, 394 + DX, 33, 168, 8, this.boss.maxHp, this.boss.hp).setDepth(101);   // room for the bigger Thai-mode letters
     this.bossHpText = UI.text(this, 650 + DX, 33, "", 8, "#ffffff").setOrigin(1, 0).setDepth(101);
     this.speedText = UI.text(this, 792 + DW, 14, "SPEED x1 [F]", 7, UI.DIM).setOrigin(1, 0).setDepth(101);
@@ -475,6 +476,7 @@ class BattleScene extends Phaser.Scene {
     if (this.isHero(s)) {
       // (Manggon's RAGE and GOLD are shown by his RAGE bar and gold look, not by text labels)
       if (s.rage > 0) t.push(["RAGE " + s.rage, "#c0392b", "RAGE"]);
+      if (this.bodyguardFor(s)) t.push(["MANGGON GUARDS", "#5c6b80", "GRD"]);
       if (s.focus) t.push(["FOCUS", "#a67c00", "FOC"]);
       if (s.guard) t.push(["BLOW BACK", "#2f8a70", "BACK"]);
       if (s.mad) t.push(["MAD", "#d35400", "MAD"]);
@@ -543,8 +545,8 @@ class BattleScene extends Phaser.Scene {
     this.bossHpText.setText(Math.max(0, b.hp) + "/" + b.maxHp);
     // the banner and her colour show what she is up to
     var mood = [this.st.mood, "#e8efe8"];
-    if (b.lecture > 0) mood = ["BLAH BLAH... SHE TAKES +50%", "#ffd866"];
-    else if (this.summon && !(this.diff.dogResist && b.charge)) mood = ["SHE CAN ONLY SEE THE DOG!", "#ffcf7a"];
+    if (b.lecture > 0) mood = [this.st.moodTalk || "BLAH BLAH... SHE TAKES +50%", "#ffd866"];
+    else if (this.summon && !(this.diff.dogResist && b.charge)) mood = [this.st.moodDog || "SHE CAN ONLY SEE THE DOG!", "#ffcf7a"];
     else if (b.charge) mood = [this.st.moodExam, "#ff8a80"];
     else if (b.phase2) mood = [this.st.moodSerious, "#ffb38a"];
     this.moodText.setText(mood[0]).setColor(mood[1]);
@@ -1406,7 +1408,7 @@ class BattleScene extends Phaser.Scene {
       var off = Math.round(dmg * h.armor);
       if (off > 0) {
         dmg -= off;
-        lines.push("Boss Shades: " + h.name + " takes " + off + " less.");
+        lines.push((h.gearName || "Boss Shades") + ": " + h.name + " takes " + off + " less.");
       }
     }
     if (this.comeback && dmg > 0 && !ownSide) dmg = Math.max(1, Math.round(dmg * D.battle.comebackFoe));
@@ -1451,7 +1453,11 @@ class BattleScene extends Phaser.Scene {
     if (h.id === "manggon" || !this.isHero(h)) return null;
     var m = this.heroes.find(function (x) { return x.id === "manggon" && x.alive; });
     if (!m) return null;
-    return Math.max(Math.abs(m.c - h.c), Math.abs(m.r - h.r)) <= D.battle.guardRange ? m : null;
+    // he has only so many hands: the nearest friends are covered (guardMax in D.difficulty), the same on every screen
+    var far = function (x) { return Math.max(Math.abs(m.c - x.c), Math.abs(m.r - x.r)) * 10 + GRID.dist(m, x); };
+    var near = this.heroes.filter(function (x) { return x !== m && x.alive && far(x) < (D.battle.guardRange + 1) * 10; });
+    near = near.map(function (x, i) { return { x: x, d: far(x) * 10 + i }; }).sort(function (a, b) { return a.d - b.d; });
+    return near.slice(0, this.rule("guardMax", 4)).some(function (n) { return n.x === h; }) ? m : null;
   }
 
   // Manggon's RAGE bar
@@ -2036,7 +2042,7 @@ class BattleScene extends Phaser.Scene {
       this.clearExam();
       lines.push(this.st.examDropped);
     }
-    this.shout(e, e.foe ? "BLAH BLAH BLAH" : "SHE'S TALKING!", "#ffd866");
+    this.shout(e, e.foe ? "BLAH BLAH BLAH" : (e === this.boss && this.st.he ? "HE'S TALKING!" : "SHE'S TALKING!"), "#ffd866");
     VOICE.say(e.id, "talk");
     if (e === this.pet) {
       lines.push(quiet ? "Cha-em: 'Actually, that is not correct...' and off she goes."
@@ -2149,7 +2155,7 @@ class BattleScene extends Phaser.Scene {
       var r = this.def.rambles;
       lines.push(r[b.rambleI % r.length]);
       b.rambleI++;
-      lines.push(b.lecture > 0 ? "She keeps going. Nobody dares to interrupt." : this.st.afterTalk);
+      lines.push(b.lecture > 0 ? this.st.keepsGoing || "She keeps going. Nobody dares to interrupt." : this.st.afterTalk);
       return this.endAction(lines);
     }
 
@@ -2206,20 +2212,22 @@ class BattleScene extends Phaser.Scene {
 
     var plan = this[this.st.plan](steps);
     this.walkUnit(b, GRID.path(plan.node), function () {
-      if (b.hp > 0) {
-        self[self.st.act](plan, lines, mult);
-        if (plan.move !== "exam" || self.diff.noFreeTurns) self.extraAttacks(lines, mult);
-      }
-      self.endAction(lines);
+      if (b.hp <= 0) return self.endAction(lines);
+      var fin = function () {
+        if (plan.move !== "exam" || self.diff.noFreeTurns) self.extraAttacks(lines, mult, plan.safe);
+        self.endAction(lines);
+      };
+      // a move that takes its time (a ride, an exercise: battle-gym.js) returns true and calls fin() itself
+      if (self[self.st.act](plan, lines, mult, fin) !== true) fin();
     });
   }
 
   // A big gang gives her plenty to complain about: one more attack, or two against a full gang.
-  extraAttacks(lines, mult) {
+  extraAttacks(lines, mult, safe) {
     // helpers on her side take the place of her extra attacks
     var helpers = this.diff.fullExtra ? this.rivals.filter(function (r) { return r.alive; }).length : this.rivals.length;
     var n = Math.max(0, this.level().extraAttacks - helpers);
-    for (var i = 0; i < n && this.boss.hp > 0; i++) this.secondAttack(lines, mult);
+    for (var i = 0; i < n && this.boss.hp > 0; i++) this.secondAttack(lines, mult, safe);
   }
 
   // Every attack goes on LEK (against a big gang she gets two).
@@ -2238,10 +2246,10 @@ class BattleScene extends Phaser.Scene {
     }
   }
 
-  secondAttack(lines, mult) {
+  secondAttack(lines, mult, safe) {
     var b = this.boss;
     var range = this.rule("extraRange", 6);
-    var pool = this.livingHeroes().filter(function (h) { return !(h.inLove > 0) && GRID.dist(b, h) <= range; });
+    var pool = this.livingHeroes().filter(function (h) { return h !== safe && !(h.inLove > 0) && GRID.dist(b, h) <= range; });
     if (!pool.length) return;
     var t = this.pickTarget(pool, this.diff.dogResist);
     var dmg = Math.round((6 + rnd(0, 2)) * mult);

@@ -1,7 +1,7 @@
 // campus-walls.js - two things added to the walking campus (scene-campus.js):
 //   CAMPUS.addFence   the school fence: cream wall, green iron bars, pillars with a red cap, two gates on the road side,
 //                     the black stone name sign with gold letters and the flags at the main gate
-//   CAMPUS.addRoof    the red tile roof with white edges over an open hall (canteen, Multi Dome). It fades away when you come
+//   CAMPUS.addRoof    the red metal roof over an open hall (canteen, Multi Dome), as on the satellite photo. It fades away when you come
 //                     close and comes back when you leave (CampusScene.update)
 // The look follows photos of the real school. Everything is painted once into small pixel pictures and shown bigger.
 
@@ -164,64 +164,36 @@
   /* ---------------- roofs ---------------- */
   var RP = 4;                    // one painted pixel of a roof = 4 world pixels
 
+  // Seen from above, like the satellite photo of the school: plain sheet-metal roofs, the far side in shade, the near side in
+  // the sun. One huge roof with its ridge across the middle.
   function roofPicture(scene, key, w, h) {
-    return paint(scene, key, w, h, function (r, c) {
+    return paint(scene, key, w, h, function (r) {
       var seed = w * 31 + h;
       var rand = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      // rows of clay tiles; every second row is moved half a tile
-      var tiles = function (x, y, ww, hh, base, light, dark) {
-        r(base, x, y, ww, hh);
-        for (var j = 0; j < hh; j += 5) {
-          r(light, x, y + j, ww, 1);
-          if (j + 4 < hh) r(dark, x, y + j + 4, ww, 1);
-          for (var i = (j / 5) % 2 ? 2 : 0; i < ww; i += 5) {
-            r(dark, x + i, y + j + 1, 1, Math.min(3, hh - j - 1));
-            var k = rand();
-            if (k < 0.1) r(light, x + i + 1, y + j + 1, Math.min(4, ww - i - 1), Math.min(3, hh - j - 1));
-            else if (k > 0.93) r(dark, x + i + 1, y + j + 1, Math.min(4, ww - i - 1), Math.min(3, hh - j - 1));
-          }
+      // one slope: bands of colour from top to bottom (the edge between two bands is broken up), ribs running down it
+      var slope = function (x, y, ww, hh, bands, rib) {
+        var n = bands.length, i, j;
+        for (i = 0; i < n; i++) {
+          var y0 = Math.round(hh * i / n), y1 = Math.round(hh * (i + 1) / n);
+          r(bands[i], x, y + y0, ww, y1 - y0);
+          if (i) for (j = 0; j < ww; j += 2) r(bands[i], x + j, y + y0 - 1 - (j % 4 ? 0 : 1), 1, 1);
         }
+        for (i = 5; i < ww - 1; i += 6) r(rib, x + i, y, 1, hh);
+        for (i = 0; i < ww / 14; i++) r(rib, x + 1 + rand() * (ww - 4), y + rand() * hh * 0.5, 2, hh * (0.2 + rand() * 0.3));      // rain marks
       };
-      // one roof: the far side, the ridge, the near side, and white boards at both ends
-      var roof = function (x, y, ww, hh) {
-        var ridge = Math.round(hh * 0.36);
+      var FAR = ["#85504f", "#8e5553", "#975a57", "#9f5e5b"], NEAR = ["#a85d5c", "#b16361", "#ba6966", "#c3706b"];
+      // a roof with two slopes; ridge = how far down the ridge line is (0..1)
+      var gable = function (x, y, ww, hh, ridge) {
+        var m = Math.round(hh * ridge);
         r(OUT, x, y, ww, hh);
-        tiles(x + 1, y + 1, ww - 2, ridge - 1, "#93352f", "#a8433b", "#782823");
-        tiles(x + 1, y + ridge, ww - 2, hh - ridge - 1, "#b9473d", "#d4675a", "#943730");
-        r("#4a1a1a", x + 1, y + ridge + 2, ww - 2, 1);
-        r(CREAM, x, y + ridge - 2, ww, 3); r(LIGHT, x, y + ridge - 2, ww, 1); r(SHADE, x, y + ridge, ww, 1);
-        [x, x + ww - 4].forEach(function (ex) {
-          r(OUT, ex - 1, y, 6, hh); r(CREAM, ex, y, 4, hh); r(LIGHT, ex, y, 1, hh); r(SHADE, ex + 3, y, 1, hh);
-        });
-        r(CREAM, x, y + hh - 4, ww, 3); r(LIGHT, x, y + hh - 4, ww, 1); r(OUT, x, y + hh - 1, ww, 1);      // gutter
-        [x - 1, x + ww - 4].forEach(function (ex, n) {                                                       // the curled points
-          r(OUT, ex, y + ridge - 8, 5, 8); r(GOLD, ex + 1, y + ridge - 7, 3, 7);
-          r(OUT, n ? ex + 3 : ex - 1, y + ridge - 10, 3, 3); r(GOLD, n ? ex + 4 : ex, y + ridge - 9, 1, 2);
-        });
+        slope(x + 1, y + 1, ww - 2, m - 1, FAR, "rgba(40,16,24,0.16)");
+        slope(x + 1, y + m, ww - 2, hh - m - 3, NEAR, "rgba(70,20,24,0.14)");
+        r("#5a3236", x + 1, y + m - 1, ww - 2, 1); r("#d08680", x + 1, y + m, ww - 2, 1);           // the ridge
+        r("#d88e86", x + 1, y + hh - 3, ww - 2, 1); r("#7a3f42", x + 1, y + hh - 2, ww - 2, 1);     // the near edge
+        r("#8f5254", x + 1, y + 1, 1, hh - 3);
       };
-      r("rgba(20,10,30,0.28)", 4, h - 3, w - 4, 3);
-      roof(2, 12, w - 4, h - 14);
-      var ix = Math.round(w * 0.15), ih = Math.round((h - 14) * 0.62);
-      r("rgba(40,8,12,0.4)", ix - 1, 2 + ih, w - ix * 2 + 4, 4);                                             // shadow of the upper roof
-      roof(ix, 2, w - ix * 2, ih);
-      // the pointed Thai gable over the front door
-      var gh = Math.round(h * 0.34), mid = Math.round(w / 2), gy = h - 6 - gh, half = Math.round(gh * 0.95);
-      for (var j = 0; j <= gh; j++) {
-        var hw = Math.round(half * j / gh);
-        r(OUT, mid - hw - 2, gy + j, hw * 2 + 4, 1);
-        r(CREAM, mid - hw - 1, gy + j, hw * 2 + 2, 1);
-        if (hw > 3) { r("#8f2f2b", mid - hw + 2, gy + j, hw * 2 - 4, 1); r("#a83c36", mid - hw + 2, gy + j, 2, 1); }
-      }
-      r(OUT, mid - 2, gy - 6, 4, 7); r(GOLD, mid - 1, gy - 5, 2, 6);
-      r(LIGHT, mid - half - 1, h - 8, half * 2 + 2, 2);
-      // a gold sun in the gable
-      var sy = gy + Math.round(gh * 0.52);
-      c.fillStyle = GOLD;
-      for (var a = 0; a < 9; a++) {
-        var t = Math.PI * (1 + a / 8);
-        c.fillRect(Math.round(mid + Math.cos(t) * 6) - 1, Math.round(sy + Math.sin(t) * 6), 2, 2);
-      }
-      r(GOLD, mid - 3, sy - 2, 6, 3); r(GOLD, mid - 2, sy - 3, 4, 1); r(GOLD, mid - 7, sy + 2, 14, 1);
+      r("rgba(20,10,30,0.30)", 0, 6, 4, h - 6); r("rgba(20,10,30,0.28)", 2, h - 3, w - 4, 3);
+      gable(3, 0, w - 4, h - 3, 0.54);
     });
   }
 

@@ -216,6 +216,24 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
         }
       });
     },
+    "battle:kongpandin": function (g, x0, x1, ox) {
+      band(g, x0, x1, 0, 600, 0x2a3040);
+      band(g, x0, x1, 0, GRID.oy - 4, 0x3a5a78);
+      band(g, x0, x1, GRID.oy - 8, GRID.oy - 4, 0xe8c94a);
+      band(g, x0, x1, GRID.oy - 4, GRID.oy, 0x1a1a24);
+      sides(ox, 50, 100, function (x, k) {                    // more dumbbells
+        for (var sh = 0; sh < 3; sh++) {
+          var y = 92 + sh * 118;
+          g.fillStyle(0x1a1a24, 1); g.fillRect(x - 34, y, 68, 78);
+          for (var n = 0; n < 6; n++) {
+            var dx = x - 29 + (n % 2) * 32, dy = y + 10 + Math.floor(n / 2) * 26;
+            g.fillStyle(0xb3363e, 1); g.fillRect(x - 34, dy + 12, 68, 5);
+            g.fillStyle(0x9aa0a6, 1); g.fillRect(dx + 4, dy + 4, 18, 4);
+            g.fillStyle([0x585874, 0x3a6ea5, 0xd9534f][(n + sh + k) % 3], 1); g.fillRect(dx, dy, 7, 12); g.fillRect(dx + 19, dy, 7, 12);
+          }
+        }
+      });
+    },
     "battle:dummy": function (g, x0, x1, ox) {
       band(g, x0, x1, 0, 600, 0x23304a);
       band(g, x0, x1, 0, GRID.oy - 4, 0x2d3d5e);

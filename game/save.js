@@ -65,6 +65,7 @@ const SAVE = {
       won: !!reg.get("won"),
       wonHistory: !!reg.get("wonHistory"),
       wonGang: !!reg.get("wonGang"),
+      wonGym: !!reg.get("wonGym"),
       playMs: reg.get("playMs") | 0,
       met: (reg.get("met") || []).slice(),
       place: reg.get("place") || DEFAULT_PLACE,
@@ -84,6 +85,7 @@ const SAVE = {
     reg.set("won", !!d.won);
     reg.set("wonHistory", !!d.wonHistory);
     reg.set("wonGang", !!d.wonGang);
+    reg.set("wonGym", !!d.wonGym);
     reg.set("playMs", d.playMs || 0);
     // everyone who has ever joined (older saves: whoever is in the gang now)
     reg.set("met", (d.met || d.recruited).slice());
@@ -109,6 +111,7 @@ const SAVE = {
     reg.set("won", false);
     reg.set("wonHistory", false);
     reg.set("wonGang", false);
+    reg.set("wonGym", false);
     reg.set("playMs", 0);
     reg.set("met", gang.slice());
     reg.set("place", DEFAULT_PLACE);

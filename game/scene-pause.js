@@ -283,7 +283,7 @@ class PauseMenu {
 
     this.txt(256, 430, where, 8, "#ffffff");
     this.txt(256, 450, "GOLD OUTLINE = BUILDING 2 (SAM PRAVES). BRIGHT PINK = THE TWO MOMOCHA TEA SHOPS.", 7, UI.DIM, { wordWrap: { width: 480 }, lineSpacing: 4 });
-    this.txt(256, 478, "YOUR CLASSROOM: FLOOR " + D.building2.start.floor + ", ROOM " + D.building2.start.room + " FROM THE LEFT. MEP LAB: BUILDING 9, FLOOR 2, ROOM 921. HISTORY: PHANURANGSI, ROOM 625.", 7, UI.DIM, { wordWrap: { width: 480 }, lineSpacing: 4 });
+    this.txt(256, 478, "YOUR CLASSROOM: FLOOR " + D.building2.start.floor + ", ROOM " + D.building2.start.room + " FROM THE LEFT. MEP LAB: BUILDING 9, FLOOR 2, ROOM 921. HISTORY: PHANURANGSI, ROOM 625. ENGLISH: ROOM 224.", 7, UI.DIM, { wordWrap: { width: 480 }, lineSpacing: 4 });
   }
 
   /* ---------- CONTROLS ---------- */
@@ -311,7 +311,7 @@ class PauseMenu {
       ["ENTER (PARTY)", "PLAY AS THAT FRIEND"],
       ["K", "KICK A FRIEND (PHONE > PARTY)"],
       ["TAB", "INVENTORY"],
-      ["V", "PHONE: PARTY, QUESTS, MAP, MUSIC"],
+      ["V", "PHONE: PARTY, MAP, MUSIC"],
       ["F", "BATTLE SPEED x1 / x2"],
       ["WHEEL or + -", "ZOOM IN / OUT (0: RESET)"],
       ["MOUSE", "CLICK MENUS AND TEXT"]

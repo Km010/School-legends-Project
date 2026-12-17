@@ -106,6 +106,8 @@ const TEST = {
           d.rivals = pickRivals(team, D.difficulty[SETTINGS.data.difficulty] || D.difficulty.normal);
         } else if (kind === "thanet") {
           d.boss = "thanet";
+        } else if (kind === "kongpandin") {
+          d.boss = "kongpandin";
         } else if (kind === "dummy") {
           d.boss = "dummy";
           d.dummy = true;
@@ -129,10 +131,11 @@ const TEST = {
       rows.push({ label: "FIGHT TEACHER NETTE", act: testFight(id, "nette") });
       rows.push({ label: "FIGHT TEACHER SUPINIJ", act: testFight(id, "supinij") });
       rows.push({ label: "FIGHT THANET'S GANG", act: testFight(id, "thanet") });
+      rows.push({ label: "FIGHT TEACHER KONGPANDIN", act: testFight(id, "kongpandin") });
       chars["char:" + id] = {
         title: who + "  (" + (h.role || "").toUpperCase() + ")",
         lineH: 25,
-        sel: rows.length - 4,
+        sel: rows.length - 5,
         items: rows
       };
     });
@@ -240,7 +243,7 @@ const TEST = {
         items: [
           { label: "FINISH THE WHOLE STORY (BOTH TEACHERS, GANGSTER, ALL JOBS)", keep: true, act: function () {
             ensureGame(reg);
-            reg.set("won", true); reg.set("wonHistory", true); reg.set("wonGang", true);
+            reg.set("won", true); reg.set("wonHistory", true); reg.set("wonGang", true); reg.set("wonGym", true);
             var jobs = {};
             D.quests.forEach(function (job) { jobs[job.id] = "done"; });
             QUESTS.set(reg, { met: true, gang: true, shades: true, jobs: jobs, follow: "main", dome: true, canteen: true, read: true });
@@ -248,13 +251,14 @@ const TEST = {
           } },
           { label: "RESET THE STORY (KEEP GANG, GOLD, BAG)", keep: true, act: function () {
             ensureGame(reg);
-            reg.set("won", false); reg.set("wonHistory", false); reg.set("wonGang", false);
+            reg.set("won", false); reg.set("wonHistory", false); reg.set("wonGang", false); reg.set("wonGym", false);
             reg.set("quests", {});
             note("STORY RESET");
           } },
           { label: "BEATEN: TEACHER NETTE  " + yesno(reg.get("won")), keep: true, act: function () { ensureGame(reg); reg.set("won", !reg.get("won")); } },
           { label: "BEATEN: TEACHER SUPINIJ  " + yesno(reg.get("wonHistory")), keep: true, act: function () { ensureGame(reg); reg.set("wonHistory", !reg.get("wonHistory")); } },
-          { label: "BEATEN: THE GANGSTER  " + yesno(reg.get("wonGang")), keep: true, act: function () { ensureGame(reg); reg.set("wonGang", !reg.get("wonGang")); } }
+          { label: "BEATEN: THE GANGSTER  " + yesno(reg.get("wonGang")), keep: true, act: function () { ensureGame(reg); reg.set("wonGang", !reg.get("wonGang")); } },
+          { label: "BEATEN: TEACHER KONGPANDIN  " + yesno(reg.get("wonGym")), keep: true, act: function () { ensureGame(reg); reg.set("wonGym", !reg.get("wonGym")); } }
         ]
       },
       fights: {
@@ -262,7 +266,8 @@ const TEST = {
         items: [
           { label: "TEACHER NETTE (SCIENCE LAB)", act: fight({}) },
           { label: "TEACHER SUPINIJ (HISTORY)", act: fight({ boss: "supinij" }) },
-          { label: "THANET'S GANG (TOILET)", act: fight({ boss: "thanet" }) }
+          { label: "THANET'S GANG (TOILET)", act: fight({ boss: "thanet" }) },
+          { label: "TEACHER KONGPANDIN (ENGLISH)", act: fight({ boss: "kongpandin" }) }
         ]
       },
       warp: {
