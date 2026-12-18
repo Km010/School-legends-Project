@@ -133,20 +133,76 @@ class ArenaScene extends Phaser.Scene {
     this.warnT = UI.text(this, W / 2, 112, "", 10, "#ff8a80", { stroke: "#1a1a24", strokeThickness: 5 }).setOrigin(0.5).setDepth(950);
     this.comboT = UI.text(this, 96, 470, "", 14, "#ffd866", { stroke: "#1a1a24", strokeThickness: 6 }).setOrigin(0.5).setDepth(950);
     this.mashT = UI.text(this, W / 2, 180, "", 16, "#ffffff", { stroke: "#1a1a24", strokeThickness: 7 }).setOrigin(0.5).setDepth(980);
+    this.makeButtons();
+  }
+
+  makeButtons() {
+    var self = this;
     this.buttons = [];
     var n = this.skills.length + 1, bw = n > 6 ? 100 : 112, gap = 8, x0 = W / 2 - (n * bw + (n - 1) * gap) / 2, y = 530;
     var make = function (i, label, keyName, fn) {
       var r = self.add.rectangle(x0 + i * (bw + gap) + bw / 2, y, bw, 58, 0x14142b, 0.92).setStrokeStyle(2, 0xf4e9c8).setDepth(940).setInteractive();
       r.on("pointerdown", fn);
-      UI.text(self, r.x - bw / 2 + 6, y - 25, keyName, 7, "#ffd866", { raw: true }).setDepth(942);
-      UI.text(self, r.x, y + 3, label, 7, "#ffffff", { wordWrap: { width: bw - 8 }, align: "center" }).setOrigin(0.5).setDepth(942);
+      var keyT = UI.text(self, r.x - bw / 2 + 6, y - 25, keyName, 7, "#ffd866", { raw: true }).setDepth(942);
+      var labelT = UI.text(self, r.x, y + 3, label, 7, "#ffffff", { wordWrap: { width: bw - 8 }, align: "center" }).setOrigin(0.5).setDepth(942);
       var cv = self.add.rectangle(r.x, y, bw - 4, 54, 0x000000, 0.6).setDepth(944).setVisible(false);
       var cdT = UI.text(self, r.x, y, "", 12, "#ffffff", { raw: true, stroke: "#1a1a24", strokeThickness: 4 }).setOrigin(0.5).setDepth(945);
-      return { r: r, cv: cv, cdT: cdT };
+      return { r: r, cv: cv, cdT: cdT, all: [r, keyT, labelT, cv, cdT] };
     };
     this.skills.forEach(function (s, i) { self.buttons.push(make(i, s.n.toUpperCase(), i === 0 ? "1/SPC" : String(i + 1), function () { self.press(i); })); });
     this.dodgeB = make(n - 1, "DODGE", "SHIFT/K", function () { self.dodge(); });
     this.dodgeB.r.setFillStyle(0x1d3b5c, 0.95);
+  }
+
+  /* ================================================================ another friend, or another difficulty, mid-fight */
+  onBossSide(hero) { return this.foeList.some(function (d) { return d.id === hero; }); }
+
+  swapHero(slot, hero) {
+    var v = this.view[slot];
+    if (this.ended || !v || v.key === hero) return;
+    var h = D.heroes[hero], max = Math.round(h.hp * ARENA.heroHp);
+    var a = this.actor(hero, v.x, v.y, HERO_SCALE, h.name.toUpperCase(), slot === this.me ? "#ffd866" : "#ffffff");
+    ["slot", "name", "away", "alive", "rev", "flags", "fd", "tx", "ty"].forEach(function (k) { a[k] = v[k]; });
+    a.maxHp = max; a.hp = v.alive ? Math.max(1, Math.round(v.hp / v.maxHp * max)) : 0;
+    [v.img, v.shadow, v.tag, v.bar].forEach(function (o) { o.destroy(); });
+    a.nameT = v.nameT;
+    this.view[slot] = a;
+    this.list = this.list.map(function (p) { return p.slot === slot ? Object.assign({}, p, { hero: hero }) : p; });
+    var p = this.sim && this.sim.players[slot];
+    if (p) {                                               // the host: the same share of health, fresh powers after a short wait
+      p.hero = hero; p.maxHp = max; p.hp = a.hp; p.atk = h.atk;
+      var t = this.sim.t;
+      p.cd = {}; (ARENA.skills[hero] || []).forEach(function (s, i) { if (i) p.cd[i] = t + 3000; });
+      p.combo = 0; p.critNext = false; p.mash = null; p.stunUntil = 0;
+      p.dmgUntil = p.takeUntil = p.reflectUntil = p.tauntUntil = p.madUntil = p.trainUntil = p.forgeUntil = 0;
+    }
+    if (slot === this.me) {
+      this.myHero = hero; this.skills = ARENA.skills[hero] || ARENA.skills.pk;
+      this.cd = {}; this.queued = null; this.dashT = null;
+      this.buttons.concat([this.dodgeB]).forEach(function (b) { b.all.forEach(function (o) { o.destroy(); }); });
+      this.makeButtons();
+    }
+    this.burst(a.x, a.y - 30, 0x7fdbff, 16, 50);
+    this.shoutAt(a, h.name.toUpperCase() + "!", "#7fdbff");
+    SND.sfx("ok");
+  }
+
+  setDiff(diff) {
+    if (this.ended) return;
+    this.diffKey = diff;
+    this.diff = D.difficulty[diff] || D.difficulty.normal;
+    var rivals = this.foeList.filter(function (d) { return !d.main; }).map(function (d) { return d.id; });
+    var next = ARENA.foes(this.stageId, rivals, diff, this.n), self = this;
+    next.forEach(function (d) {                              // the same share of health, of the new total
+      var v = self.fv[d.uid], f = self.sim && self.sim.foes[d.uid];
+      if (v) { var r = v.hp / v.maxHp; v.maxHp = d.hp; v.hp = Math.round(d.hp * r); }
+      if (f) { var q = f.hp / f.maxHp; f.maxHp = d.hp; f.hp = f.hp > 0 ? Math.max(1, Math.round(d.hp * q)) : 0; }
+    });
+    this.foeList = next;
+    if (this.sim) {
+      this.sim.pow = (ARENA.hit[diff] || 1) * ARENA.dmg(this.n);
+      this.sim.ease = ARENA.ease[diff] || ARENA.ease.normal;
+    }
   }
 
   /* ================================================================ my own friend: walking, dodging, pressing */
@@ -354,7 +410,7 @@ class ArenaScene extends Phaser.Scene {
     g.fillStyle(0x4a4a5e, 1).fillRect(bx, 51, bw, 4);
     g.fillStyle((b.flags & 2) ? 0xffffff : 0xffd866, 1).fillRect(bx, 51, Math.round(bw * ((b.flags & 2) ? 1 : b.brk / 100)), 4);
     this.hpT.setText(Math.max(0, Math.round(b.hp)) + " / " + Math.round(b.maxHp));
-    var y = 62, self = this;
+    var y = COOP.on ? 136 : 62, self = this;
     this.list.forEach(function (p) {
       var v = self.view[p.slot]; if (!v) return;
       var x = W - 214, q = Math.max(0, v.hp) / v.maxHp;

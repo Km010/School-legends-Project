@@ -137,6 +137,8 @@ COOP.emit = function (name, data) {
       if (COOP.on || !p.hero) return;
       p.ready = !!msg.v;
       lobbyBroadcast();
+    } else if (msg.k === "swap") {                                        // a guest wants another friend, in the middle of the game
+      if (COOP.on) doSwap(p.slot, msg.hero);
     } else if (msg.k === "pog") {
       var rtt = Math.max(1, Math.round(performance.now() - msg.t));
       p.ping = p.ping == null ? rtt : Math.round(p.ping * 0.6 + rtt * 0.4);
@@ -187,6 +189,9 @@ COOP.emit = function (name, data) {
     else if (msg.k === "lobby") { COOP.players = msg.players; COOP.settings = cleanSettings(msg.settings); COOP.code = msg.code || COOP.code; COOP.emit("lobby"); }
     else if (msg.k === "pings") { (msg.v || []).forEach(function (q) { var p = playerBySlot(q.slot); if (p) p.ping = q.ping; }); COOP.emit("lobby"); }
     else if (msg.k === "png") sendUp({ k: "pog", t: msg.t });
+    else if (msg.k === "swapped") applySwap(msg.slot, msg.hero);
+    else if (msg.k === "diff") applyDiff(msg.diff);
+    else if (msg.k === "no") toast(T(String(msg.why)), true);
     else if (msg.k === "full") roomFail(T("THE ROOM IS FULL."));
     else if (msg.k === "late") roomFail(T("THE GAME HAS ALREADY STARTED."));
     else if (msg.k === "kicked") roomFail(T("THE HOST REMOVED YOU FROM THE ROOM."));
@@ -345,7 +350,7 @@ COOP.emit = function (name, data) {
     var me = playerBySlot(COOP.me);
     if (me) me.away = false;
     if (!COOP.on) begin({ players: msg.players, diff: COOP.settings.diff, timer: COOP.settings.timer, resumed: true });
-    else COOP.emit("lobby");
+    else { applyDiff(COOP.settings.diff); if (me) wear(me.hero); COOP.emit("lobby"); }
   }
 
   api.pick = function (hero) {
@@ -400,6 +405,70 @@ COOP.emit = function (name, data) {
     sendAll({ k: "emo", s: COOP.me, e: e });
     COOP.emit("emote", { slot: COOP.me, e: e });
   };
+
+  /* ---- another friend, or another difficulty, without leaving the room ---- */
+  var swapAt = {};
+  api.swap = function (hero) {
+    if (!COOP.on) return;
+    if (COOP.role === "host") doSwap(COOP.me, hero); else sendUp({ k: "swap", hero: hero });
+  };
+  api.setDifficulty = function (diff) {                  // the host only
+    if (!COOP.on || COOP.role !== "host" || COOP.DIFFS.indexOf(diff) < 0 || diff === COOP.settings.diff) return;
+    COOP.link.all({ k: "diff", diff: diff });
+    applyDiff(diff);
+  };
+  function doSwap(slot, hero) {                          // the host decides
+    var p = playerBySlot(slot);
+    if (!p || HEROES.indexOf(hero) < 0 || p.hero === hero) return;
+    var why = "";
+    if (COOP.players.some(function (x) { return x !== p && x.hero === hero; })) why = "SOMEBODY ELSE IS PLAYING THAT FRIEND.";
+    else if (COOP.inBattle && !COOP.arena) why = "NOT IN THE MIDDLE OF THIS FIGHT.";
+    else if (COOP.arena && COOP.arena.onBossSide(hero)) why = "THAT FRIEND IS FIGHTING FOR THE TEACHER!";
+    else if (Date.now() - (swapAt[slot] || 0) < 3000) why = "WAIT A MOMENT BEFORE CHANGING AGAIN.";
+    if (why) {
+      if (slot === COOP.me) toast(T(why), true); else if (p.peer) COOP.link.send(p.peer, { k: "no", why: why });
+      return;
+    }
+    swapAt[slot] = Date.now();
+    COOP.link.all({ k: "swapped", slot: slot, hero: hero });
+    applySwap(slot, hero);
+  }
+  function applySwap(slot, hero) {                       // every screen
+    var p = playerBySlot(slot);
+    if (!p || HEROES.indexOf(hero) < 0) return;
+    delete COOP.forfeit[p.hero];
+    p.hero = hero;
+    if (COOP.arena) safe(function () { COOP.arena.swapHero(slot, hero); });
+    if (slot === COOP.me) wear(hero);
+    COOP.emit("lobby");
+  }
+  // I am this friend now: in my save-less game of the room, and on the map I am on
+  function wear(hero) {
+    var reg = game.registry, old = reg.get("leader");
+    if (old === hero) return;
+    var rec = (reg.get("recruited") || [old]).filter(function (id) { return id !== hero; }).map(function (id) { return id === old ? hero : id; });
+    if (rec.indexOf(hero) < 0) rec.unshift(hero);
+    reg.set("leader", hero);
+    reg.set("recruited", rec);
+    var s = activeScene();
+    if (s && s.player && s.dress && s.syncGang && s.sys.isActive()) safe(function () {
+      s.dress(s.player, hero);
+      s.syncGang();
+      if (s.refreshHud) s.refreshHud();
+    });
+    if (typeof VOICE !== "undefined") VOICE.say(hero, "join", "hello");
+  }
+  function applyDiff(diff) {
+    if (COOP.DIFFS.indexOf(diff) < 0) return;
+    var changed = SETTINGS.data.difficulty !== diff;
+    COOP.settings.diff = diff;
+    SETTINGS.data.difficulty = diff;                     // for this room only (not saved)
+    SETTINGS.look();
+    if (!changed) return;
+    if (COOP.arena) safe(function () { COOP.arena.setDiff(diff); });
+    COOP.emit("lobby");
+    toast(T("DIFFICULTY: " + diff.toUpperCase()));
+  }
 
   // a room that could not be kept: tell whoever is looking
   function roomFail(text) { leave(); COOP.emit("error", { text: text }); }
@@ -460,7 +529,7 @@ COOP.emit = function (name, data) {
     var wasOn = COOP.on;
     leave();
     COOP.rng = null; COOP.inBattle = false; COOP.stats = {};
-    if (wasOn && COOP.myDiff) SETTINGS.data.difficulty = COOP.myDiff;
+    if (wasOn && COOP.myDiff) { SETTINGS.data.difficulty = COOP.myDiff; SETTINGS.look(); }
     game.scene.getScenes(true).forEach(function (x) { if (["Sides", "Shade", "Boot"].indexOf(x.scene.key) < 0) game.scene.stop(x.scene.key); });
     game.scene.start("Title");
     COOP.emit("lobby");
@@ -499,6 +568,10 @@ COOP.emit = function (name, data) {
       var p = COOP.peers[pl.slot], g = COOP.ghosts[pl.slot];
       var here = p && !pl.away && p.w === w && now - (p.at || 0) < 4000;
       if (!here) { if (g) { setGhost(g, false); } return; }
+      if (g && g.hero !== pl.hero) {                             // they changed friend: draw them again
+        if (g.img.active) { g.img.destroy(); g.shadow.destroy(); if (g.tag) g.tag.destroy(); }
+        g = null;
+      }
       if (!g || !g.img.active) {
         var a = s.makeActor(pl.hero, p.x, p.y, pl.name, s.cfg.scale);
         g = COOP.ghosts[pl.slot] = a;

@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.4.0
+- Co-op: change friend or difficulty without leaving the room, even in a boss fight: the new button beside the chat button, or H. Only the host changes the difficulty.
+
 ## 3.3.0
 - Real-time boss fights are much easier, most of all on EASY and NORMAL: bosses have less health and hit softer, red warnings last longer, friends have more health and longer protection, and EASY / NORMAL give a SECOND WIND (everybody stands up again) 2 / 1 times.
 

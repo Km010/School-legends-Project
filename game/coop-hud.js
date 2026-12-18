@@ -103,7 +103,7 @@ class CoopHud extends Phaser.Scene {
     this.dirty = true; this.layKey = ""; this.chipsAt = 0; this.chipAlpha = 1;
     this.chips = {}; this.plates = {}; this.toasts = []; this.bubbles = [];
     this.statusH = 0; this.awayKey = ""; this.awayPill = null;
-    this.emoteOpen = false; this.emoteAt = 0; this.confirm = null;
+    this.emoteOpen = false; this.emoteAt = 0; this.confirm = null; this.swap = null;
     this.result = null; this.resultTimer = null; this.bsSeen = null;
     this.cardKey = ""; this.cardOn = false; this.cardMine = false; this.tickAt = -1; this.hintFor = null;
     this.barW = -1; this.barSig = ""; this.secsShown = -1;
@@ -130,6 +130,7 @@ class CoopHud extends Phaser.Scene {
     try { this.input.keyboard.off("keydown", this.keyFn); } catch (e) { }
     try { if (this.confirm && this.confirm.scene && this.confirm.fn && this.confirm.scene.keyStack) UI.popKeys(this.confirm.scene, this.confirm.fn); } catch (e) { }
     this.confirm = null;
+    try { this.closeSwap(); } catch (e) { }
   }
 
   warn(name, e) {
@@ -188,6 +189,7 @@ class CoopHud extends Phaser.Scene {
     if (gs && gs.scene.key === "Battle" && gs.heroes && gs.heroes.length && gs.heroes[0].unit) bs = gs;
     this.gs = gs; this.bs = bs;
     this.mode = bs ? "battle" : (gs ? "map" : "");
+    if (this.swap && this.swap.scene && this.swap.scene !== gs) this.closeSwap();      // the game underneath changed
     if (bs !== this.bsSeen) {                         // a new fight: forget the last result
       this.bsSeen = bs;
       this.hintFor = null;
@@ -442,6 +444,76 @@ class CoopHud extends Phaser.Scene {
       return { g: g, t: t, d: d, z: z };
     });
     this.drawButton();
+
+    // the CHANGE button: another friend or another difficulty, without leaving the room
+    var sx = x - 40, g2 = this.add.graphics().setDepth(D0.btn);
+    CHUD.box(g2, sx, y, 34, 34, { border: 0xf4e9c8, edge: 0x3b3b6b, fill: 0x14142b, alpha: 0.95 });
+    g2.fillStyle(0xffffff, 1);
+    g2.fillRect(sx + 8, y + 11, 14, 3); g2.fillTriangle(sx + 21, y + 7, sx + 27, y + 12, sx + 21, y + 18);
+    g2.fillRect(sx + 13, y + 22, 14, 3); g2.fillTriangle(sx + 14, y + 18, sx + 8, y + 23, sx + 14, y + 29);
+    this.swapZone = this.add.zone(sx + 17, y + 17, 40, 44).setDepth(D0.btn + 1).setInteractive({ useHandCursor: true });
+    this.swapZone.on("pointerdown", function () { self.toggleSwap(); });
+    if (!TOUCH.on) UI.text(this, sx + 17, y + 38, "H", 7, "#b9bfda", { raw: true }).setOrigin(0.5, 0).setDepth(D0.btn);
+  }
+
+  /* ============================================================ change friend / difficulty */
+  toggleSwap() { if (this.swap) this.closeSwap(); else this.openSwap(); }
+
+  openSwap() {
+    if (this.swap || this.confirm || !COOP.on) return;
+    this.closeEmotes();
+    var self = this, D0 = CHUD.DEP, objs = [], host = COOP.role === "host";
+    var pw = 480, ph = 384, px = (W - pw) / 2, py = 108;
+    var add = function (o) { objs.push(o); return o; };
+    var button = function (x, y, w, h, opt, fn) {
+      var g = add(self.add.graphics().setDepth(D0.modal + 2));
+      CHUD.box(g, x, y, w, h, opt);
+      if (fn) add(self.add.zone(x + w / 2, y + h / 2, w, h).setDepth(D0.modal + 5).setInteractive({ useHandCursor: true })).on("pointerdown", fn);
+    };
+    var text = function (x, y, str, size, col, opt) { return add(UI.text(self, x, y, str, size, col, opt).setOrigin(0.5).setDepth(D0.modal + 4)); };
+    var back = add(this.add.rectangle(W / 2, 300, W, 600, 0x000000, 0.55).setDepth(D0.modal).setInteractive());
+    back.on("pointerdown", function (ptr) { var x = ptr.x - (typeof WIDE !== "undefined" ? WIDE.ox : 0); if (x < px || x > px + pw || ptr.y < py || ptr.y > py + ph) self.closeSwap(); });
+    var g = add(this.add.graphics().setDepth(D0.modal + 1));
+    CHUD.box(g, px, py, pw, ph, { border: 0xffd866, edge: 0x3b3b6b, fill: 0x14142b, alpha: 0.98 });
+    text(W / 2, py + 22, "CHANGE FRIEND", 13, UI.GOLD);
+    var mine = CHUD.player(COOP.me) || {};
+    COOP.HEROES.forEach(function (id, i) {
+      var x = px + 18 + (i % 3) * 150, y = py + 42 + Math.floor(i / 3) * 70, owner = CHUD.ownerOf(id), isMe = mine.hero === id, taken = !!owner && !isMe;
+      button(x, y, 144, 62, { border: isMe ? 0xffd866 : (taken ? CHUD.col(owner.slot) : 0xf4e9c8), edge: 0x3b3b6b, fill: isMe ? 0x2a2a52 : 0x1b1b3a, alpha: 1 },
+        taken || isMe ? null : function () { self.closeSwap(); try { COOP.api.swap(id); } catch (e) { self.warn("swap", e); } });
+      var key = CHUD.faceKey(self, id);
+      if (key) {
+        var img = add(self.add.image(x + 30, y + 31, key).setDepth(D0.modal + 3));
+        img.setScale(46 / Math.max(img.width, img.height)); if (taken) img.setAlpha(0.35);
+      }
+      text(x + 96, y + (taken ? 22 : 31), CHUD.heroName(id), 8, taken ? "#8a8fb0" : "#ffffff", { raw: true });
+      if (taken) { var t = text(x + 96, y + 42, "", 7, CHUD.css(owner.slot), { raw: true }); CHUD.fit(t, owner.name, 80); }
+    });
+    var dy = py + 270;
+    text(W / 2, dy, "DIFFICULTY", 10, UI.GOLD);
+    COOP.DIFFS.forEach(function (d, i) {
+      var x = px + 18 + i * 112, on = COOP.settings.diff === d;
+      button(x, dy + 16, 108, 34, { border: on ? 0xffd866 : 0x6b6f94, edge: 0x3b3b6b, fill: on ? 0x2a2a52 : 0x1b1b3a, alpha: 1 },
+        host ? function () { if (COOP.settings.diff === d) return; try { COOP.api.setDifficulty(d); } catch (e) { self.warn("diff", e); } self.closeSwap(); self.openSwap(); } : null);
+      text(x + 54, dy + 34, d.toUpperCase(), 8, on ? "#ffd866" : (host ? "#ffffff" : "#6b6f94"));
+    });
+    if (!host) text(W / 2, dy + 64, "ONLY THE HOST CHANGES THE DIFFICULTY.", 8, "#b9bfda");
+    button(px + pw - 46, py + 8, 34, 28, { border: 0xff9b9b, edge: 0x3b3b6b, fill: 0x1b1b3a, alpha: 1 }, function () { self.closeSwap(); });
+    text(px + pw - 29, py + 22, "X", 10, "#ffffff", { raw: true });
+    this.swap = { objs: objs, scene: null, fn: null };
+    var gs = this.gs;                                   // the keyboard underneath waits while this is open
+    if (gs && gs.keyStack && typeof UI.pushKeys === "function") {
+      this.swap.scene = gs;
+      this.swap.fn = UI.pushKeys(gs, function (k) { if (k === "ESC") self.closeSwap(); });
+    }
+    try { SND.sfx("ok"); } catch (e) { }
+  }
+  closeSwap() {
+    var c = this.swap;
+    if (!c) return;
+    this.swap = null;
+    try { if (c.scene && c.fn && c.scene.keyStack) UI.popKeys(c.scene, c.fn); } catch (e) { }
+    c.objs.forEach(function (o) { o.destroy(); });
   }
 
   drawButton() {
@@ -500,6 +572,7 @@ class CoopHud extends Phaser.Scene {
       return;
     }
     // by the key's place on the keyboard, so it also works while typing Thai
+    if (ev.code === "KeyH") { if (this.swap || this.mapFree() || (this.gs && this.gs.scene.key === "Arena")) this.toggleSwap(); return; }
     var i = ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB"].indexOf(ev.code);
     if (i >= 0 && i < COOP.EMOTES.length) this.sendEmote(i);
   }
@@ -636,6 +709,7 @@ class CoopHud extends Phaser.Scene {
 
   openConfirm() {
     if (this.confirm || !COOP.on) return;
+    this.closeSwap();
     this.closeEmotes();
     var self = this, D0 = CHUD.DEP, objs = [], host = COOP.role === "host";
     var pw = 440, ph = this.th ? 196 : 176, px = (W - pw) / 2, py = 190;
