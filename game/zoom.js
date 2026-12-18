@@ -146,6 +146,14 @@ function start() {
   }
 
   ZOOM.reset = function () { if (ZOOM.scene) detach(); };
+  // a scene being acted out drives the camera itself (story.js): zoom z, looking at (cx, cy)
+  ZOOM.cine = function (s, z, cx, cy) {
+    if (z <= 1.005) { if (ZOOM.scene) detach(); return; }
+    if (ZOOM.scene && ZOOM.scene !== s) detach();
+    if (!ZOOM.scene) attach(s);
+    ZOOM.z = Math.min(z, ZOOM.max); ZOOM.cx = cx; ZOOM.cy = cy;
+    apply();
+  };
   ZOOM.by = function (factor) { zoomTo(ZOOM.z * factor, W2, H2); };
 
   // a screen position (game pixels) -> the spot of the map under it

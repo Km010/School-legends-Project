@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.6.0
+- The First and Note scene is filmed properly: film bars and soft dark edges, the camera moves in and follows, slow motion for the anger and the grab, dust, a flash and a change of music. The lines are the same. ESC still skips.
+
 ## 3.5.0
 - Co-op boss fights: effects for every kind of skill, a name banner for big skills, the boss drops in at the start, friends lunge and hop, and everyone has a voice (recorded clips where there are some, a made-up shout otherwise). Emotes make you hop (`arena-fx.js`).
 
