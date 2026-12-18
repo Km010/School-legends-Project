@@ -169,7 +169,7 @@ Object.assign(ArenaScene.prototype, {
       step = (t - p.comboAt <= ARENA.comboWindow) ? (p.combo + 1) % ARENA.combo.length : 0;
       base *= ARENA.combo[step]; big = step === ARENA.combo.length - 1;
     }
-    var act = function (a) { self.ev({ e: "anim", who: slot, a: a, uid: f.uid }); };
+    var act = function (a) { self.ev({ e: "anim", who: slot, a: a, uid: f.uid, sk: i }); };
     switch (sk.type) {
       case "melee":
         act("attack" + (step ? step + 1 : ""));
