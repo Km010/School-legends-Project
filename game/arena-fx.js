@@ -54,9 +54,11 @@ const ARENAFX = {
     var now = Date.now(), key = who + "_" + (kind === "hurt" ? "hurt" : "say");
     if (now - (ARENAFX.last[key] || 0) < gap) return;
     ARENAFX.last[key] = now;
-    if (typeof VOICE !== "undefined" && (VOICE.has(who + "_hurt") || VOICE.has(who + "_hello"))) {   // they have recordings: never a made-up sound
-      if (clip) VOICE.say(who, clip, kind === "atk" || kind === "cast" ? "attack" : null, !important);
-      return;
+    if (typeof VOICE !== "undefined") {
+      var attack = kind === "atk" || kind === "cast";
+      if (VOICE.say(who, clip || (attack ? "attack" : kind), attack ? "attack" : null, !important)) return;
+      var mine = who + "_";                                   // they have recordings: never a made-up sound on top
+      if (Object.keys(VOICE.files).concat(Object.keys(VOICE.local)).some(function (n) { return n.indexOf(mine) === 0; })) return;
     }
     vocal(who, kind);
   }

@@ -445,7 +445,16 @@ COOP.emit = function (name, data) {
   // somebody else changed friend: put the right people back to standing around the map
   function resync() {
     var s = activeScene();
-    if (s && s.player && s.homes && s.syncGang && s.sys.isActive()) safe(function () { s.syncGang(); });
+    if (s && s.player && s.homes && s.syncGang && s.sys.isActive()) safe(function () { s.syncGang(); unstick(s); });
+  }
+  // a friend who came back to their spot must not trap whoever is standing there
+  function unstick(s) {
+    var p = s.player, b = s.cfg.bounds;
+    if (!s.blocked(p.x, p.y)) return;
+    for (var r = 6; r <= 180; r += 6) for (var i = 0; i < 16; i++) {
+      var x = p.x + Math.cos(i * Math.PI / 8) * r, y = p.y + Math.sin(i * Math.PI / 8) * r;
+      if (x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2 && !s.blocked(x, y)) { p.x = x; p.y = y; return; }
+    }
   }
   // I am this friend now: in my save-less game of the room, and on the map I am on
   function wear(hero) {
@@ -459,6 +468,7 @@ COOP.emit = function (name, data) {
     if (s && s.player && s.dress && s.syncGang && s.sys.isActive()) safe(function () {
       s.dress(s.player, hero);
       s.syncGang();
+      if (s.homes) unstick(s);
       if (s.refreshHud) s.refreshHud();
     });
     if (typeof VOICE !== "undefined") VOICE.say(hero, "join", "hello");
