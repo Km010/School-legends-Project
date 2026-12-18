@@ -338,9 +338,10 @@ const SND = {
     defeat: { bpm: 80, drums: "none", once: true, chords: "Am F E Am",
       tune: ["E5 - - - C5 - - -", "C5 - - - A4 - - -", "B4 - - - G#4 - - -", "A4 - - - - - . ."] },
     // the chicken dance of the iced tea cut-scene: our own tune. The hen answers each line (x = bok, X = BAWK)
-    // Put the recording at this path and it plays instead. `from` is the second it starts at.
+    // The recording at this path plays instead. `from` is the second it starts at. Its beat comes in
+    // 1.8 s in, so the cut-scene starts it as the first glass lands.
     chicken: { bpm: 140, drums: "dance", once: true, chords: "C C F G C C F C",
-      file: "music/shut-up-chicken.mp3", from: 0, fileGain: 0.7,
+      file: "music/shut-up-chicken.mp3", from: 0, fileGain: 1.4,
       tune: ["G5 . G5 E5 C5 . . .", "A5 . G5 E5 G5 . . .", "F5 F5 A5 . C6 . . .", "D6 - B5 - G5 . . .",
              "G5 . G5 E5 C6 . . .", "A5 . C6 A5 G5 . . .", "F5 A5 C6 A5 D6 . . .", "C6 - G5 - C6 . . ."],
       cluck: [".....xxX", ".....x.X", ".....xxX", ".....xxX", ".....xxX", ".....x.X", ".....xxX", "....xxxX"] },

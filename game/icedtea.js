@@ -489,6 +489,7 @@ const TEA = {
       { say: four[0], text: D.icedTea.order, ms: 2000 },
       // four glasses land
       { cam: four, z: 1.8, ms: 350, lift: 26 }, { wait: 450 },
+      { do: function () { SND.music("chicken"); } },           // the beat comes in on the first gulp; it plays to the end
       drop(0), { wait: 170 }, drop(1), { wait: 170 }, drop(2), { wait: 170 }, drop(3), { wait: 700 },
       // all four drink, exactly together
       { do: function () {
@@ -497,8 +498,7 @@ const TEA = {
         cups.forEach(function (g, i) { scene.tweens.add({ targets: g, x: four[i].x - 4, y: mouth(four[i]) + 14, angle: -34, duration: 420, ease: "Sine.easeInOut" }); });
         SND.sfx("swing");
       } },
-      { wait: 560 }, { do: function () { SND.music("chicken"); } },           // the drop: it plays until the scene ends
-      gulp("tea_cup2"), { wait: 430 }, gulp("tea_cup1"), { wait: 430 }, gulp("tea_cup0"), { wait: 760 },
+      { wait: 560 }, gulp("tea_cup2"), { wait: 430 }, gulp("tea_cup1"), { wait: 430 }, gulp("tea_cup0"), { wait: 660 },
       // and down they go, as one
       { do: function () {
         four.forEach(function (a) { a.tilt = 0; });

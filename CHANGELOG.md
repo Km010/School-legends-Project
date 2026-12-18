@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.9.2
+- The iced tea cut-scene plays a clip of "Shut Up Chicken" (El Capon). It starts as the glasses land, and the beat comes in on the first gulp.
+
 ## 3.9.1
 - The iced tea cut-scene can play a recorded song: it plays `game/music/shut-up-chicken.mp3` when that file is there, and our own chicken tune when it is not.
 
