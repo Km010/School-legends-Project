@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.11.0
+- You can walk into the Auditorium now. Inside, drawn from photos: the stage with its screen and curtains, the stone walls with white arches, the hanging lamps and speakers, the long green table and the wooden floor.
+
 ## 3.10.0
 - Campus: the Auditorium has its real front, drawn from a photo: the dark-red gable and porch, the upstairs arches, the two white staircases and the flower beds, with the same red roof behind.
 

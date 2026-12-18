@@ -167,6 +167,16 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
       }
     },
 
+    hall: function (g, x0, x1) {                              // the Auditorium: ceiling, white wall, wooden floor
+      band(g, x0, x1, 0, 114, 0xd6d0c6);
+      band(g, x0, x1, 114, 123, 0xf6f3ee);
+      band(g, x0, x1, 123, 324, 0xdcd8d0);
+      for (var j = 0; j * 21 < 276; j++) {
+        band(g, x0, x1, 324 + j * 21, 342 + j * 21, j % 2 ? 0x8f5e3a : 0x855535);
+        band(g, x0, x1, 342 + j * 21, 345 + j * 21, 0x6f4529);
+      }
+    },
+
     momocha: function (g, x0, x1) {
       band(g, x0, x1, 0, 132, 0xf8c9dc);
       band(g, x0, x1, 132, 192, 0xf3b6cf);
@@ -287,6 +297,7 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
     if (k === "Toilet") return "toilet";
     if (k === "ShoeShop") return "shoeshop";
     if (k === "Momocha") return "momocha";
+    if (k === "Hall") return "hall";
     if (k === "Battle") return s.stageId ? "battle:" + s.stageId : null;
     return null;                                              // the campus draws its own
   }

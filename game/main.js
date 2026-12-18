@@ -10,7 +10,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   render: { pixelArt: true },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BootScene, TitleScene, FlagScene, WorldScene, RoomScene, CorridorScene, Bldg9Scene, Bldg6Scene, ToiletScene, GardenScene, ShoeShopScene, MomochaScene, CampusScene, BattleScene, ArenaScene]
+  scene: [BootScene, TitleScene, FlagScene, WorldScene, RoomScene, CorridorScene, Bldg9Scene, Bldg6Scene, ToiletScene, GardenScene, ShoeShopScene, MomochaScene, HallScene, CampusScene, BattleScene, ArenaScene]
 });
 
 GFX.watch(game);      // on AUTO graphics, the game steps down a level by itself if it keeps running slowly

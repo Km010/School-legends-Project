@@ -11,7 +11,7 @@
 //   }
 
 // Which scene shows which place. Used by Continue and by the battle.
-const PLACE_SCENE = { classroom: "World", room: "Room", corridor: "Corridor", campus: "Campus", bldg9: "Bldg9", bldg6: "Bldg6", toilet: "Toilet", garden: "Garden", shoeshop: "ShoeShop", momocha: "Momocha" };
+const PLACE_SCENE = { classroom: "World", room: "Room", corridor: "Corridor", campus: "Campus", bldg9: "Bldg9", bldg6: "Bldg6", toilet: "Toilet", garden: "Garden", shoeshop: "ShoeShop", momocha: "Momocha", hall: "Hall" };
 const DEFAULT_PLACE = { id: "classroom", floor: 3 };
 
 // Who is on Teacher Supinij's side today: friends from her list who are not in your gang.

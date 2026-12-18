@@ -664,7 +664,7 @@ window.GAME_DATA = {
       { id: "momocha2", name: "Momocha",          short: "MOMOCHA", kind: "momocha", x: 661, y: 315, w: 36, h: 32,  door: [679, 357], shop: true },
       { id: "romklao", name: "Romklao",           short: "ROMKLAO", kind: "pink",   x: 320, y: 167, w: 138, h: 69,  door: [308, 201] },
       { id: "nuam",    name: "Nuam",              short: "NUAM",    kind: "pink",   x: 320, y: 245, w: 138, h: 69,  door: [308, 281] },
-      { id: "hall",    name: "Auditorium",        short: "HALL",    kind: "orange", x: 476, y: 142, w: 104, h: 172, door: [528, 323] },
+      { id: "hall",    name: "Auditorium",        short: "HALL",    kind: "orange", x: 476, y: 142, w: 104, h: 172, door: [528, 323], hall: true },
       { id: "building2", name: "Building 2 (Sam Praves)", short: "BLDG 2", kind: "pink", x: 614, y: 164, w: 138, h: 69, door: [764, 198], home: true },
       { id: "rampoey", name: "Rampoei",           short: "RAMPOEI", kind: "pink",   x: 612, y: 245, w: 138, h: 69,  door: [760, 282] },
       { id: "bldg9",   name: "Building 9",        short: "BLDG 9",  kind: "pink",   x: 798, y: 134, w: 64,  h: 244, door: [790, 305], lab: true },

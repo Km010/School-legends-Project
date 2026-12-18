@@ -975,7 +975,7 @@ class CampusScene extends MapScene {
     this.roofs = this.halls.map(function (hall) { return CAMPUS.addRoof(self, hall, hall.name, self.pieces); });
 
     // solids + doors
-    var home = null, labDoor = null, shopDoors = {}, historyDoor = null, toiletDoor = null, shoeDoor = null;
+    var home = null, labDoor = null, shopDoors = {}, historyDoor = null, toiletDoor = null, shoeDoor, hallDoor = null;
     D.campus.buildings.forEach(function (b) {
       if (!b.open) self.solids.push({ x: T.X(b.x), y: T.Y(b.y), w: b.w * T.fx, h: b.h * T.fy });
       var dx = T.X(b.door[0]), dy = T.Y(b.door[1]);
@@ -985,7 +985,8 @@ class CampusScene extends MapScene {
       if (b.history) historyDoor = { x: dx, y: dy };
       if (b.toilet) toiletDoor = { x: dx, y: dy };
       if (b.shoes) shoeDoor = { x: dx, y: dy };
-      if (b.home || b.lab || b.shop || b.history || b.toilet || b.shoes) {
+      if (b.hall) hallDoor = { x: dx, y: dy };
+      if (b.home || b.lab || b.shop || b.history || b.toilet || b.shoes || b.hall) {
         var marker = self.add.graphics().setDepth(3);
         marker.fillStyle(b.shop ? 0xff4f9a : (b.toilet ? 0x4aa3ff : 0xffb400), 1);
         marker.fillRect(dx - 8, dy - 8, 16, 16);
@@ -1013,6 +1014,7 @@ class CampusScene extends MapScene {
             : b.history ? "ENTER PHANURANGSI - HISTORY (ROOM 625)"
             : b.toilet ? "ENTER THE TOILET"
             : b.shoes ? "ENTER DUKE'S SHOE SHOP"
+            : b.hall ? "ENTER THE AUDITORIUM"
             : b.open ? "LOOK AT " + b.look
             : "LOOK AT " + b.name.toUpperCase(),
         top: dy - 76,
@@ -1028,6 +1030,7 @@ class CampusScene extends MapScene {
     else if (data && data.spawn === "history") { sx = historyDoor.x + 30; sy = historyDoor.y + 20; }
     else if (data && data.spawn === "toilet") { sx = toiletDoor.x; sy = toiletDoor.y + 6; }
     else if (data && data.spawn === "shoeshop") { sx = shoeDoor.x; sy = shoeDoor.y + 22; }
+    else if (data && data.spawn === "hall") { sx = hallDoor.x; sy = hallDoor.y + 26; }
     this.makePlayer(sx, sy);
     this.makeMiniMap();
 
@@ -1048,7 +1051,7 @@ class CampusScene extends MapScene {
     CAMPUS.draw(this, T, { depth: 4801, mini: true }).forEach(function (o) { objs.push(o); });
     var marks = this.add.graphics().setDepth(4802);
     D.campus.buildings.forEach(function (b) {
-      if (!b.home && !b.lab && !b.history && !b.shop && !b.toilet && !b.shoes) return;
+      if (!b.home && !b.lab && !b.history && !b.shop && !b.toilet && !b.shoes && !b.hall) return;
       var x = T.X(b.x + b.w / 2), y = T.Y(b.y + b.h / 2);
       marks.fillStyle(0x2a2118, 1); marks.fillRect(x - 4, y - 4, 8, 8);
       marks.fillStyle(b.shop ? 0xff4f9a : (b.toilet ? 0x4aa3ff : 0xffb400), 1); marks.fillRect(x - 3, y - 3, 6, 6);
@@ -1152,6 +1155,8 @@ class CampusScene extends MapScene {
       this.goScene("Toilet", { spawn: "exit" });
     } else if (b.shoes) {
       this.goScene("ShoeShop");
+    } else if (b.hall) {
+      this.goScene("Hall");
     } else if (b.shop) {
       this.goScene("Momocha", { from: b.id });
     } else {

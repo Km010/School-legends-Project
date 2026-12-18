@@ -106,7 +106,7 @@ const QUESTS = {
       x = (scene.player.x - scene.T.ox) / scene.T.fx;
       y = 70 + (scene.player.y - scene.T.oy) / scene.T.fy;
     } else {
-      var home = list.find(function (b) { if (place.id === "momocha") return b.id === place.door; return place.id === "bldg9" ? b.lab : (place.id === "bldg6" || place.id === "garden" ? b.history : (place.id === "toilet" ? b.toilet : (place.id === "shoeshop" ? b.shoes : b.home))); });
+      var home = list.find(function (b) { if (place.id === "momocha") return b.id === place.door; if (place.id === "hall") return b.hall; return place.id === "bldg9" ? b.lab : (place.id === "bldg6" || place.id === "garden" ? b.history : (place.id === "toilet" ? b.toilet : (place.id === "shoeshop" ? b.shoes : b.home))); });
       x = home.door[0]; y = home.door[1];
     }
     var far = function (b) { return Math.hypot(b.door[0] - x, b.door[1] - y) - (b.id === QUESTS.shop ? 12 : 0); };     // 12: no flicker half way
@@ -150,6 +150,7 @@ const QUESTS = {
     if (here === "toilet") return t.b === "toilet" ? t.tag : "leave";
     if (here === "garden") return t.b === "garden" ? t.tag : "leave";
     if (here === "shoeshop") return t.b === "shoeshop" ? t.tag : "leave";
+    if (here === "hall") return "leave";
     if (here === "momocha") return /^momocha/.test(t.b) ? t.tag : "leave";      // both doors lead to the same room
     if (here === "room") return "leave";
     var inside = { corridor: "building2", bldg9: "bldg9", bldg6: "phanu" }[here];
