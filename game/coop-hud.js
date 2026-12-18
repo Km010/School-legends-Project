@@ -4,7 +4,7 @@
 //   PLAYER CHIPS   everybody in the room: face, name in the seat colour, connection bars, a crown for the host, dim + "..." when away.
 //                  Map: left edge (under the campus mini map). Fight: right edge, beside the board. A chip pulses on an emote.
 //   TOASTS         COOP "toast" events, sliding in at the top centre (red and longer when bad).
-//   EMOTES         keys 1-5 and the speech-bubble button (top right). The bubble shows above the player's head on the map, above
+//   EMOTES         keys Z X C V B and the speech-bubble button (top right). The bubble shows above the player's head on the map, above
 //                  their friend and their chip in a fight (on their chip only when they are not on this map).
 //   FIGHT          turn card (top right, beside the boss banner) + turn timer bar, name plates under every friend, LEAVE button
 //                  (with its own are-you-sure), TEAM RESULTS panel after the fight (tap to close, fades after 9 s).
@@ -431,11 +431,11 @@ class CoopHud extends Phaser.Scene {
     this.btn = { x: x, y: y, g: this.add.graphics().setDepth(D0.btn) };
     this.btnZone = this.add.zone(x + 17, y + 17, 44, 44).setDepth(D0.btn + 1).setInteractive({ useHandCursor: true });
     this.btnZone.on("pointerdown", function () { self.toggleEmotes(); });
-    this.keyHint = TOUCH.on ? null : UI.text(this, x + 17, y + 38, "1-5", 7, "#b9bfda", { raw: true }).setOrigin(0.5, 0).setDepth(D0.btn);
+    this.keyHint = TOUCH.on ? null : UI.text(this, x + 17, y + 38, "Z-B", 7, "#b9bfda", { raw: true }).setOrigin(0.5, 0).setDepth(D0.btn);
     this.picks = COOP.EMOTES.map(function (label, i) {
       var g = self.add.graphics().setDepth(D0.pick).setVisible(false);
       var t = UI.text(self, 0, 0, label, 12, "#1a1a24").setOrigin(0.5).setDepth(D0.pick + 1).setVisible(false);
-      var d = TOUCH.on ? null : UI.text(self, 0, 0, String(i + 1), 7, "#6b6f94", { raw: true }).setOrigin(0, 0).setDepth(D0.pick + 1).setVisible(false);
+      var d = TOUCH.on ? null : UI.text(self, 0, 0, "ZXCVB".charAt(i), 7, "#6b6f94", { raw: true }).setOrigin(0, 0).setDepth(D0.pick + 1).setVisible(false);
       var z = self.add.zone(0, 0, 10, 10).setDepth(D0.pick + 2).setInteractive({ useHandCursor: true });
       z.input.enabled = false;
       z.on("pointerdown", function () { self.sendEmote(i); });
@@ -499,7 +499,8 @@ class CoopHud extends Phaser.Scene {
       else if (k === "n" || k === "N") this.closeConfirm();   // ESC and ENTER go through the key stack pushed in openConfirm
       return;
     }
-    var i = typeof k === "string" && k.length === 1 ? "12345".indexOf(k) : -1;
+    // by the key's place on the keyboard, so it also works while typing Thai
+    var i = ["KeyZ", "KeyX", "KeyC", "KeyV", "KeyB"].indexOf(ev.code);
     if (i >= 0 && i < COOP.EMOTES.length) this.sendEmote(i);
   }
 

@@ -83,13 +83,13 @@ PHONE.open = function (scene, opt) {
     ev.stopPropagation();
     var typing = ev.target.tagName === "INPUT";
     if (ev.key === "Escape") { ev.preventDefault(); PHONE.back(); }
-    else if (!typing && (ev.key === "v" || ev.key === "V" || ev.key === "m" || ev.key === "M")) PHONE.close();
+    else if (!typing && ((!COOP.on && (ev.key === "v" || ev.key === "V")) || ev.key === "m" || ev.key === "M")) PHONE.close();
   });
   shade.addEventListener("pointerdown", function (ev) { if (ev.target === shade) PHONE.close(); });
 
   PHONE.keys = function (k) {
     if (k === "ESC" || k === "P") PHONE.back();
-    else if (k === "V" || k === "M" || k === "TAB") PHONE.close();
+    else if ((k === "V" && !COOP.on) || k === "M" || k === "TAB") PHONE.close();
   };
   UI.pushKeys(scene, PHONE.keys);
   scene.events.once("shutdown", PHONE.close);

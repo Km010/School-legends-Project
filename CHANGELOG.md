@@ -7,6 +7,15 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.0.0
+- ONLINE CO-OP: EVERY boss is now fought in real time: Teacher Nette (with Cha-em), Teacher Supinij (with the friends nobody picked), Thanet (with New and Jo) and Teacher Kongpandin.
+- Fighting-game feel: a DODGE with a short moment of safety (SHIFT / K or tap), a 3-hit combo on the plain attack, shorter cooldowns, a tiny freeze, sparks and shake on big hits, a BREAK bar that staggers a boss, and bosses that chain attacks in PHASE 2 and get faster again in RAGE.
+- Friends and bosses now walk, attack, cast, get hit and fall over with the same pictures they use outside.
+- New things to react to: lanes across the floor, "get into the green circle", a last-moment dodge and a button-mashing lift (Kongpandin), and a protein shake you can interrupt. Stand next to a knocked-out friend to get them up.
+- Harder: bosses have much more health and hit harder, and attack more often.
+- The single player game is unchanged (still turn-based).
+- Quick-chat moved to Z X C V B (the number keys are for skills). In a room the phone opens with M only.
+
 ## 2.0.1
 - Arena: SPACE (the plain attack) no longer skips the VICTORY / DEFEATED screen. The number of players that scales a turn-based boss in a room is now sent once by the host, so every screen agrees even if somebody drops.
 

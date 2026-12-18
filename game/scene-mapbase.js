@@ -580,7 +580,7 @@ class MapScene extends Phaser.Scene {
       this.openPause();
     } else if (k === "TAB") {
       INVENTORY.open(this);
-    } else if (k === "V" || k === "M") {
+    } else if ((k === "V" && !COOP.on) || k === "M") {   // in a room V is quick-chat
       PHONE.open(this);
     }
   }

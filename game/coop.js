@@ -568,16 +568,19 @@ COOP.emit = function (name, data) {
 
   // the host starts the fight on every screen
   function hostBattle(scene, data) {
-    if (!data || !data.boss || data.boss === "nette") return hostArena(scene);       // Nette is fought in real time (scene-arena.js)
+    var boss = (data && data.boss) || "nette";
+    if (ARENA.bosses[boss] && BATTLE_STAGES[boss]) return hostArena(scene, boss);   // every boss is fought in real time (scene-arena.js)
     var party = COOP.players.map(function (p) { return p.hero; });
     var msg = { k: "bstart", data: JSON.parse(JSON.stringify(data || {})), party: party, seed: (Math.random() * 4294967296) >>> 0, n: COOP.players.filter(function (p) { return p.hero && !p.away; }).length };
     COOP.link.all(msg);
     enterBattle(scene, msg);
   }
 
-  // the real-time fight with Teacher Nette: the host says go, everybody opens the arena
-  function hostArena(scene) {
-    var msg = { k: "astart", players: COOP.players.map(function (p) { return { slot: p.slot, name: p.name, hero: p.hero, away: !!p.away }; }) };
+  // a real-time boss fight: the host says go, everybody opens the arena
+  function hostArena(scene, boss) {
+    var msg = { k: "astart", boss: boss, players: COOP.players.map(function (p) { return { slot: p.slot, name: p.name, hero: p.hero, away: !!p.away }; }) };
+    // Teacher Supinij's friends: only friends nobody in the room picked
+    if (boss === "supinij") msg.rivals = pickRivals(COOP.players.map(function (p) { return p.hero; }), D.difficulty[SETTINGS.data.difficulty] || D.difficulty.normal);
     COOP.link.all(msg);
     enterArena(scene, msg);
   }
@@ -586,7 +589,7 @@ COOP.emit = function (name, data) {
     COOP.inBattle = true; COOP.saved = null;
     clearGhosts();
     if (typeof PHONE !== "undefined" && PHONE.el) safe(function () { PHONE.close(); });
-    goOrig(scene, "Arena", { players: msg.players });
+    goOrig(scene, "Arena", { players: msg.players, boss: msg.boss, rivals: msg.rivals });
   }
 
   function mineTurn(hero) { var p = playerOfHero(hero); return !!p && p.slot === COOP.me; }

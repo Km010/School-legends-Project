@@ -11,8 +11,16 @@
 // k = the damage as a multiple of the friend's atk (data.js). A skill with "first" is the plain attack (no cooldown to speak of).
 
 const ARENA = {
-  speed: { pk: 150, peach: 168, auto: 150, duke: 148, meily: 150, first: 148, keano: 150, khaohom: 150, manggon: 128 },   // pixels a second
-  bossSpeed: 62, bossRadius: 54, heroRadius: 24,
+  speed: { pk: 188, peach: 210, auto: 188, duke: 184, meily: 188, first: 184, keano: 188, khaohom: 188, manggon: 162 },   // pixels a second
+  heroRadius: 22,
+  heroHp: 1.5,          // arena health = the friend's health in data.js times this
+  cdMult: 0.7,          // every cooldown is multiplied by this (faster fighting)
+  basicCd: 0.42,        // the plain attack
+  combo: [1, 1.15, 1.9], comboWindow: 900,          // the plain attack is a 3-hit combo; the third hit is big and pushes
+  dodge: { cd: 1.1, dist: 130, ms: 160, safe: 300, perfect: 420 },     // ms of safety; "perfect" = the window for timing moves
+  hurtSafe: 500,        // ms of protection after being hit
+  lagGrace: 120,        // a guest's dodge may arrive this late and still count
+  revive: { near: 62, ms: 3000, hp: 0.3 },          // stand next to a knocked-out friend to get them up
 
   skills: {
     pk: [
@@ -80,22 +88,113 @@ const ARENA = {
   // how many friends are in the fight changes everything: more friends = a harder boss (on every difficulty in SETTINGS)
   // index 0 is 1 player ... index 4 is 5 players
   byPlayers: {
-    hp:    [0.55, 1.0, 1.6, 2.2, 2.8],     // the boss's health (more friends hit her more often, so it does not grow as fast as the damage)
-    dmg:   [0.70, 1.0, 1.18, 1.35, 1.5],   // how hard she hits
-    pace:  [1.35, 1.0, 0.88, 0.78, 0.7],   // time between her attacks (smaller = faster)
-    zones: [1, 1, 1, 2, 2]                 // how many circles an EXAM makes on top of one per friend
+    hp:    [0.55, 1.0, 1.6, 2.2, 2.8],     // the bosses' health
+    dmg:   [0.85, 1.0, 1.15, 1.3, 1.45],   // how hard they hit
+    pace:  [1.30, 1.0, 0.88, 0.78, 0.7],   // time between attacks (smaller = faster)
+    zones: [1, 1, 1, 2, 2]                 // extra circles in the big attacks
   },
   count: function (n) { return Math.max(1, Math.min(5, n | 0)) - 1; },
   hp: function (n) { return ARENA.byPlayers.hp[ARENA.count(n)]; },
   dmg: function (n) { return ARENA.byPlayers.dmg[ARENA.count(n)]; },
   pace: function (n) { return ARENA.byPlayers.pace[ARENA.count(n)]; },
 
-  // the boss's health for this difficulty and this many friends
-  bossHp: function (diff, n) { return Math.round(diff.bossHp * 5 * ARENA.hp(n)); },
+  baseHp: { easy: 2600, normal: 4200, hard: 6000, impossible: 7500 },
+  hit: { easy: 0.8, normal: 1.15, hard: 1.45, impossible: 1.8 },          // damage of everything a boss does
 
   // Manggon's Bodyguard: friends this close to him get their hits on him instead. Smaller on harder difficulties.
   guard: { easy: 170, normal: 135, hard: 105, impossible: 85 },
 
-  // turn-based bosses in co-op (Supinij, Thanet, Kongpandin) use the same idea: health and strength by number of players
-  turnBased: { hp: [0.6, 1.0, 1.35, 1.7, 2.0], power: [0.8, 1.0, 1.1, 1.2, 1.3] }
+  // turn-based test fights in a room
+  turnBased: { hp: [0.6, 1.0, 1.35, 1.7, 2.0], power: [0.8, 1.0, 1.1, 1.2, 1.3] },
+
+  // ---------------------------------------------------------------- the bosses
+  // A move: type = shot (flying things), circle (red circles), ring (around the boss), charge (a dash along a line),
+  // lane (a band across the whole floor), safe (everything outside the green circle), melee (close swing), heal,
+  // lecture (stands still, takes more damage), mash (press ATTACK fast to get free), timing (press DODGE at the last moment).
+  // wind = warning time in ms, dmg = damage before difficulty and player count, w = how often, p2 = only in phase 2,
+  // then = the move that follows at once in phase 2 (a combo).
+  bosses: {
+    nette: {
+      hpMul: 1, speed: 92, keep: 200, moves: {
+        physics:  { type: "shot", w: 3, wind: 600, dmg: 11, art: "book", speed: 520, r: 16, n: 1, say: "PHYSICS!", then: "quiz" },
+        chem:     { type: "circle", w: 3, wind: 850, dmg: 6, r: 80, burn: 3, say: "CHEMICAL!" },
+        bio:      { type: "circle", w: 2, wind: 650, dmg: 5, r: 66, stun: 1000, say: "BIOLOGY!", then: "physics" },
+        quiz:     { type: "charge", w: 3, wind: 650, dmg: 9, len: 340, width: 74, say: "POP QUIZ!" },
+        homework: { type: "ring", w: 2, wind: 800, dmg: 7, r: 165, say: "HOMEWORK!" },
+        remark:   { type: "shot", w: 2, wind: 550, dmg: 4, art: "talk", speed: 640, r: 12, n: 3, spread: 0.22, say: "SMART REMARK", mock: true },
+        lecture:  { type: "lecture", w: 1, ms: 3200, say: "LECTURE!" },
+        exam:     { type: "circle", w: 2, w2: 4, wind: 1300, dmg: 11, r: 95, all: true, say: "EXAM TIME!" }
+      }
+    },
+    chaem: {          // Nette's helper
+      hp: 0.14, speed: 120, keep: 60, pace: 1.7, moves: {
+        poke: { type: "melee", w: 3, wind: 550, dmg: 6, r: 56 },
+        talk: { type: "shot", w: 2, wind: 700, dmg: 3, art: "talk", speed: 380, r: 12, n: 1, stun: 600 }
+      }
+    },
+    supinij: {
+      hpMul: 1.1, speed: 88, keep: 220, moves: {
+        quiz:     { type: "shot", w: 3, wind: 600, dmg: 8, art: "talk", speed: 560, r: 14, n: 3, spread: 0.28, say: "WHAT YEAR?!" },
+        book:     { type: "circle", w: 3, wind: 850, dmg: 13, r: 78, say: "VOLUME THREE!", then: "quiz" },
+        timeline: { type: "lane", w: 3, wind: 950, dmg: 9, h: 84, say: "TIMELINE!", then: "timeline" },
+        essay:    { type: "circle", w: 2, wind: 1100, dmg: 7, r: 62, rain: 7, say: "ESSAY!" },
+        reading:  { type: "circle", w: 2, wind: 900, dmg: 2, r: 92, stun: 1700, say: "CHAPTER ONE...", then: "book" },
+        midterm:  { type: "safe", w: 2, w2: 4, wind: 1600, dmg: 16, r: 92, say: "MIDTERM!" }
+      }
+    },
+    thanet: {
+      hpMul: 0.85, speed: 112, keep: 170, moves: {
+        tray:    { type: "shot", w: 3, wind: 550, dmg: 9, art: "desk", speed: 500, r: 15, n: 5, spread: 0.24, say: "TRAYS!", then: "mop" },
+        mop:     { type: "charge", w: 3, wind: 600, dmg: 12, len: 300, width: 90, slow: 1800, say: "MOP!", then: "tray" },
+        meeting: { type: "safe", w: 2, wind: 1500, dmg: 9, r: 105, say: "MEETING!" },
+        pitch:   { type: "shot", w: 2, wind: 650, dmg: 2, art: "pen", speed: 430, r: 18, n: 1, stun: 1600, say: "JOIN US!", then: "mop" },
+        rush:    { type: "lane", w: 2, w2: 4, wind: 1100, dmg: 13, h: 100, twice: true, say: "LUNCH RUSH!" }
+      }
+    },
+    new: {
+      hp: 0.16, speed: 118, keep: 150, pace: 1.6, moves: {
+        broom: { type: "melee", w: 3, wind: 600, dmg: 8, r: 62 },
+        coins: { type: "shot", w: 2, wind: 650, dmg: 6, art: "zap", speed: 460, r: 11, n: 3, spread: 0.2 }
+      }
+    },
+    jo: {
+      hp: 0.18, speed: 104, keep: 90, pace: 1.7, moves: {
+        mop:    { type: "melee", w: 3, wind: 650, dmg: 9, r: 66 },
+        puddle: { type: "circle", w: 2, wind: 800, dmg: 5, r: 66, slow: 1800 }
+      }
+    },
+    kongpandin: {
+      hpMul: 1.25, speed: 100, keep: 130, moves: {
+        weights:    { type: "timing", w: 3, wind: 1100, dmg: 16, say: "WEIGHT TRAINING!" },
+        deadlift:   { type: "mash", w: 3, wind: 500, dmg: 20, need: 9, ms: 2400, say: "DEADLIFT!" },
+        motorcycle: { type: "charge", w: 3, wind: 750, dmg: 15, len: 520, width: 80, say: "MOTORCYCLE!", then: "slam" },
+        slam:       { type: "ring", w: 3, wind: 850, dmg: 14, r: 160, say: "SQUAT SLAM!" },
+        punch:      { type: "melee", w: 3, wind: 550, dmg: 12, r: 74, then: "slam" },
+        shake:      { type: "heal", w: 2, wind: 1400, pct: 0.09, say: "PROTEIN SHAKE!" },
+        exam:       { type: "circle", w: 1, w2: 3, wind: 1300, dmg: 11, r: 92, all: true, say: "ENGLISH TEST!" }
+      }
+    },
+    // Supinij's side: friends nobody in the room picked
+    pk:   { hp: 0.16, speed: 130, keep: 60,  pace: 1.6, moves: { punch: { type: "melee", w: 3, wind: 550, dmg: 9, r: 58 }, desk: { type: "shot", w: 2, wind: 900, dmg: 11, art: "desk", speed: 420, r: 18, n: 1 } } },
+    duke: { hp: 0.16, speed: 115, keep: 120, pace: 1.7, moves: { hand: { type: "melee", w: 3, wind: 650, dmg: 10, r: 66 }, shoe: { type: "circle", w: 2, wind: 900, dmg: 8, r: 70, burn: 2 } } },
+    auto: { hp: 0.14, speed: 120, keep: 220, pace: 1.7, moves: { zap: { type: "shot", w: 3, wind: 650, dmg: 7, art: "zap", speed: 560, r: 11, n: 1 }, spring: { type: "charge", w: 2, wind: 700, dmg: 8, len: 280, width: 60 } } }
+  },
+
+  // who stands on the boss's side
+  side: function (boss, rivals) {
+    if (boss === "nette") return ["chaem"];
+    if (boss === "thanet") return ["new", "jo"];
+    if (boss === "supinij") return (rivals || []).filter(function (id) { return !!ARENA.bosses[id]; });
+    return [];
+  },
+
+  // every fighter on the boss's side, the same on every screen: [{ uid, id, hp, main, must }]
+  foes: function (boss, rivals, diffKey, n) {
+    var base = (ARENA.baseHp[diffKey] || ARENA.baseHp.normal) * ARENA.hp(n);
+    var list = [{ uid: 0, id: boss, hp: Math.round(base * ARENA.bosses[boss].hpMul), main: true, must: true }];
+    ARENA.side(boss, rivals).forEach(function (id, i) {
+      list.push({ uid: i + 1, id: id, hp: Math.round(base * ARENA.bosses[id].hp), main: false, must: boss !== "nette" });
+    });
+    return list;
+  }
 };
