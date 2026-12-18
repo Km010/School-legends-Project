@@ -936,6 +936,39 @@ class CampusScene extends MapScene {
     m.you.setPosition(m.T.X((p.x - S.ox) / S.fx), m.T.Y(70 + (p.y - S.oy) / S.fy));
     var show = !this.shop && !(typeof ZOOM !== "undefined" && ZOOM.z < 1);   // zoomed out you see the real map
     m.objs.forEach(function (o) { o.setVisible(show); });
+    this.moveMiniFriends(show, S);
+  }
+
+  // Online: the other players on the mini map, each in their own colour with the first letters of their friend.
+  // A hollow dot = they are indoors (shown where they went in).
+  moveMiniFriends(show, S) {
+    var m = this.mini, self = this;
+    m.friends = m.friends || {};
+    var list = typeof COOP !== "undefined" && COOP.on ? COOP.players : [];
+    list.forEach(function (pl) {
+      if (pl.slot === COOP.me) return;
+      var p = COOP.peers[pl.slot], f = m.friends[pl.slot];
+      if (!p || p.cx === undefined || pl.away || !show) { if (f) { f.g.setVisible(false); f.t.setVisible(false); } return; }
+      var out = String(p.w).indexOf("Campus:") === 0, col = COOP.COLORS[pl.slot % COOP.COLORS.length];
+      var name = (D.heroes[pl.hero] ? D.heroes[pl.hero].name : "?").slice(0, 2).toUpperCase();
+      if (!f) f = m.friends[pl.slot] = {
+        g: self.add.graphics().setDepth(4804).setScrollFactor(0),
+        t: UI.text(self, 0, 0, "", 7, "#ffffff", { raw: true, stroke: "#1a1a24", strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(4805).setScrollFactor(0),
+        key: ""
+      };
+      var key = out + "|" + col + "|" + name;
+      if (f.key !== key) {
+        f.key = key;
+        f.g.clear();
+        f.g.fillStyle(0x1a1a24, 1).fillCircle(0, 0, 5);
+        f.g.fillStyle(col, 1).fillCircle(0, 0, 3.8);
+        if (!out) f.g.fillStyle(0x1a1a24, 1).fillCircle(0, 0, 2);
+        f.t.setText(name).setColor(COOP.CSS[pl.slot % COOP.CSS.length]);
+      }
+      var x = m.T.X((p.cx - S.ox) / S.fx), y = m.T.Y(70 + (p.cy - S.oy) / S.fy);
+      f.g.setPosition(x, y).setVisible(true);
+      f.t.setPosition(x, y - 4).setVisible(true);
+    });
   }
 
   // Zoomed far out you are only a few pixels tall: a pulsing ring (always the same size on screen) shows where you are.

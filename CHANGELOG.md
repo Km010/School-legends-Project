@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.4.1
+- Co-op: the other players show on the campus mini map in their own colour (a hollow dot when they are indoors).
+
 ## 3.4.0
 - Co-op: change friend or difficulty without leaving the room, even in a boss fight: the new button beside the chat button, or H. Only the host changes the difficulty.
 

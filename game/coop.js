@@ -544,6 +544,7 @@ COOP.emit = function (name, data) {
     var p = COOP.peers[m.s] || (COOP.peers[m.s] = { x: m.x, y: m.y, tx: m.x, ty: m.y, w: m.w, vx: 0, vy: 0, t: 0, walk: 0 });
     if (p.w !== m.w) { p.x = m.x; p.y = m.y; }
     p.w = m.w; p.tx = m.x; p.ty = m.y; p.run = !!m.run; p.at = Date.now();
+    if (String(m.w).indexOf("Campus:") === 0) { p.cx = m.x; p.cy = m.y; }      // for the campus mini map (also after they go indoors)
   }
 
   var lastSend = 0, lastX = -1, lastY = -1;
