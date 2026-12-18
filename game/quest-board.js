@@ -294,7 +294,7 @@ QUESTBOARD.open = function (scene) {
       var t = text(objs, d + 4, x, y + h - 20, label[0], 8, label[1], { backgroundColor: label[2], padding: { x: 5, y: 3 } }).setOrigin(0.5);
       if (n.state === "open" || n.state === "ready") scene.tweens.add({ targets: t, alpha: 0.55, duration: 520, yoyo: true, repeat: -1 });
     }
-    if (n.kind !== "job" && !label) put(objs, scene.add.image(x + (top ? 0 : 52), y + h - 18, n.state === "done" ? "qb_wax_ok" : "qb_wax").setScale(2), d + 3);
+    if (n.kind !== "job" && !label) put(objs, scene.add.image(x + (top ? 0 : Math.min(52, step / 2 - 14)), y + h - 18, n.state === "done" ? "qb_wax_ok" : "qb_wax").setScale(2), d + 3);
     if (followed(n) && n.state !== "done") put(objs, scene.add.image(left + 15, y + 16, "star").setScale(1.8), d + 4);
     c.edge = put(objs, scene.add.rectangle(x, y + h / 2, w + 6, h + 4).setStrokeStyle(4, 0xffd866), d + 4).setVisible(false);
     c.objs = objs.slice(from);

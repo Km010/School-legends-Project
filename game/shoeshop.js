@@ -292,6 +292,12 @@ const SHOP = {
     S.busy = true;
     S.bar.scaleX = 1;
     S.specks.forEach(function (d) { d.img.setAlpha(0); });
+    if (S.i + 1 >= SHOP.SHOES.length) {                  // the last one: it counts at once, even if you leave now
+      QUESTS.set(scene.registry, { shined: true });
+      SAVE.autosave(scene.registry);
+      scene.shineSpot.name = "LOOK AT THE BENCH";
+      scene.hintSrc = null;
+    }
     for (var i = 0; i < 9; i++) SHOP.sparkle(scene, W / 2 - 230 + Math.random() * 460, 220 + Math.random() * 150, 3 + Math.random() * 4);
     var shineBar = scene.add.rectangle(W / 2 - 300, 300, 36, 270, 0xffffff, 0.35).setAngle(18).setDepth(8420).setScrollFactor(0);
     S.objs.push(shineBar);
@@ -347,11 +353,7 @@ const SHOP = {
   // all four done
   finish: function (scene) {
     SHOP.close(scene);
-    QUESTS.set(scene.registry, { shined: true });
-    SAVE.autosave(scene.registry);
     SND.sfx("join");
-    scene.shineSpot.name = "LOOK AT THE BENCH";
-    scene.hintSrc = null;
     scene.openDialog(["Four shoes, all shining. You can see your face in them.", "Time to tell BIG BOSS."], function () {
       scene.toast("DONE! GO BACK TO BIG BOSS.");
     });
