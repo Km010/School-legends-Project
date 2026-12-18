@@ -531,7 +531,12 @@ class ArenaScene extends Phaser.Scene {
     this.cameras.main.flash(300, 255, 255, 255);
     var t = UI.text(this, W / 2, 200, this.win ? "VICTORY!" : "DEFEATED...", 52, this.win ? "#ffd866" : "#ff6b6b", { stroke: "#1a1a24", strokeThickness: 12 }).setOrigin(0.5).setDepth(990).setScale(0);
     this.tweens.add({ targets: t, scale: 1, duration: 600, ease: "Back.easeOut" });
-    if (this.win) this.registry.set(this.st.wonKey, true);
+    if (this.win) {                                    // the same reward as winning the turn-based fight
+      var reg = this.registry, loot = LOOT.drop(reg, this.stageId, this.diff, !!reg.get(this.st.wonKey));
+      reg.set("gold", (reg.get("gold") || 0) + loot.gold);
+      reg.set(this.st.wonKey, true);
+      UI.text(this, W / 2, 300, "+" + loot.gold + " GOLD", 14, "#ffd866", { stroke: "#1a1a24", strokeThickness: 6 }).setOrigin(0.5).setDepth(990);
+    }
     if (COOP.on) COOP.emit("result", { win: this.win, rows: this.rows, mvp: e.mvp == null ? -1 : e.mvp });
     var self = this;
     this.time.delayedCall(1800, function () {

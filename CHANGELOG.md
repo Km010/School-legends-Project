@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.0.1
+- Winning a real-time boss fight gives its gold and gear again, like the turn-based fight did. The controls help now says M for the phone.
+
 ## 3.0.0
 - ONLINE CO-OP: EVERY boss is now fought in real time: Teacher Nette (with Cha-em), Teacher Supinij (with the friends nobody picked), Thanet (with New and Jo) and Teacher Kongpandin.
 - Fighting-game feel: a DODGE with a short moment of safety (SHIFT / K or tap), a 3-hit combo on the plain attack, shorter cooldowns, a tiny freeze, sparks and shake on big hits, a BREAK bar that staggers a boss, and bosses that chain attacks in PHASE 2 and get faster again in RAGE.

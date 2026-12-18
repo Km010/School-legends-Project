@@ -311,7 +311,7 @@ class PauseMenu {
       ["ENTER (PARTY)", "PLAY AS THAT FRIEND"],
       ["K", "KICK A FRIEND (PHONE > PARTY)"],
       ["TAB", "INVENTORY"],
-      ["V", "PHONE: PARTY, MAP, MUSIC"],
+      ["M", "PHONE: PARTY, MAP, MUSIC"],
       ["F", "BATTLE SPEED x1 / x2"],
       ["WHEEL or + -", "ZOOM IN / OUT (0: RESET)"],
       ["MOUSE", "CLICK MENUS AND TEXT"]
