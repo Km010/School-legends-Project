@@ -13,12 +13,12 @@
 const ARENA = {
   speed: { pk: 188, peach: 210, auto: 188, duke: 184, meily: 188, first: 184, keano: 188, khaohom: 188, manggon: 162 },   // pixels a second
   heroRadius: 22,
-  heroHp: 1.5,          // arena health = the friend's health in data.js times this
+  heroHp: 2.4,          // arena health = the friend's health in data.js times this
   cdMult: 0.7,          // every cooldown is multiplied by this (faster fighting)
   basicCd: 0.42,        // the plain attack
   combo: [1, 1.15, 1.9], comboWindow: 900,          // the plain attack is a 3-hit combo; the third hit is big and pushes
-  dodge: { cd: 1.1, dist: 130, ms: 160, safe: 300, perfect: 420 },     // ms of safety; "perfect" = the window for timing moves
-  hurtSafe: 500,        // ms of protection after being hit
+  dodge: { cd: 0.9, dist: 130, ms: 160, safe: 380, perfect: 520 },     // ms of safety; "perfect" = the window for timing moves
+  hurtSafe: 800,        // ms of protection after being hit
   lagGrace: 120,        // a guest's dodge may arrive this late and still count
   revive: { near: 62, ms: 3000, hp: 0.3 },          // stand next to a knocked-out friend to get them up
 
@@ -98,8 +98,20 @@ const ARENA = {
   dmg: function (n) { return ARENA.byPlayers.dmg[ARENA.count(n)]; },
   pace: function (n) { return ARENA.byPlayers.pace[ARENA.count(n)]; },
 
-  baseHp: { easy: 2600, normal: 4200, hard: 6000, impossible: 7500 },
-  hit: { easy: 0.8, normal: 1.15, hard: 1.45, impossible: 1.8 },          // damage of everything a boss does
+  baseHp: { easy: 1900, normal: 3000, hard: 4200, impossible: 6000 },
+  hit: { easy: 0.45, normal: 0.7, hard: 1.05, impossible: 1.5 },          // damage of everything a boss does
+
+  // How forgiving each difficulty is:
+  //   wind  = how long a red warning stays (bigger = more time to get out)     rest = the pause between attacks
+  //   chain = chance of a second attack straight after (phase 2)               rage = how much shorter the pause gets in phase 1, 2, 3
+  //   mash  = how many presses a DEADLIFT needs (share of the full number)
+  //   wake  = SECOND WIND: this many times, when everybody is knocked out, they all stand up again
+  ease: {
+    easy:       { wind: 1.5,  rest: 1.6,  chain: 0.15, rage: [1, 0.9, 0.8],   mash: 0.6,  wake: 2 },
+    normal:     { wind: 1.3,  rest: 1.3,  chain: 0.4,  rage: [1, 0.85, 0.72], mash: 0.75, wake: 1 },
+    hard:       { wind: 1.12, rest: 1.1,  chain: 0.6,  rage: [1, 0.82, 0.66], mash: 0.9,  wake: 0 },
+    impossible: { wind: 1,    rest: 1,    chain: 0.7,  rage: [1, 0.8, 0.62],  mash: 1,    wake: 0 }
+  },
 
   // Manggon's Bodyguard: friends this close to him get their hits on him instead. Smaller on harder difficulties.
   guard: { easy: 170, normal: 135, hard: 105, impossible: 85 },

@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.3.0
+- Real-time boss fights are much easier, most of all on EASY and NORMAL: bosses have less health and hit softer, red warnings last longer, friends have more health and longer protection, and EASY / NORMAL give a SECOND WIND (everybody stands up again) 2 / 1 times.
+
 ## 3.2.0
 - New place: the school garden behind Phanurangsi, seen from the side. Walk round the back of the building to get in (`garden.js`).
 - New side quest "Eco-friendly": take the sapling from the pot by the toilets, dig soil in the garden, plant it in toilet stall 2, report to BIG BOSS. Stall 2 now starts empty.

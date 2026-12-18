@@ -1698,7 +1698,7 @@ window.TH_TEXT = {
   "His lifts are heavier now, he makes a SECOND SET on somebody else, and he can SQUAT SLAM everyone close to him!": "ท่ายกหนักขึ้นแล้ว ครูให้เซตที่สองกับอีกคน และใช้ SQUAT SLAM ใส่ทุกคนที่อยู่ใกล้ได้!",
   "MEP LAB 921. TEACHER NETTE WANTS TO TALK. MOVE WITH ARROWS OR WASD. SKILLS: 1-{n} OR TAP THEM.": "ห้องแล็บ MEP 921 ครู Nette อยากคุยด้วย เดินด้วยลูกศรหรือ WASD สกิล: 1-{n} หรือแตะที่ปุ่ม",
   "SOFTER HITS": "ตีเบาลง", "DOG SHOCKER!": "หมาช็อต!", "NEXT HIT CRITS": "ตีต่อไปคริ", "STUNNED!": "มึนงง!", "LEK!": "เล็ก!",
-  "SKILLS READY!": "สกิลพร้อมแล้ว!", "BACK UP!": "ลุกขึ้นแล้ว!", "PURIFIED": "ล้างสถานะแล้ว", "HAND +40%": "มือ +40%", "SLIMED!": "โดนเมือก!",
+  "SKILLS READY!": "สกิลพร้อมแล้ว!", "SECOND WIND!": "ฮึดสู้อีกครั้ง!", "BACK UP!": "ลุกขึ้นแล้ว!", "PURIFIED": "ล้างสถานะแล้ว", "HAND +40%": "มือ +40%", "SLIMED!": "โดนเมือก!",
   "+{n}% DAMAGE": "ดาเมจ +{n}%", "x{n} DAMAGE!": "ดาเมจ x{n}!",
   "TOO FAR": "ไกลเกินไป", "NEEDS MAD": "ต้องโมโหก่อน", "NOBODY HURT": "ไม่มีใครเจ็บ", "NOBODY DOWN": "ไม่มีใครล้ม",
   "KNOCKED OUT!": "สลบแล้ว!", "SAFE": "ปลอดภัย", "SCREAM!": "กรี๊ด!", "MELTDOWN!": "ระเบิดอารมณ์!", "BLOW BACK!": "ตีกลับ!",

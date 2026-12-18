@@ -7,6 +7,8 @@ Object.assign(ArenaScene.prototype, {
     var S = this.sim = { t: 0, over: false, projs: [], timers: [], turrets: [], out: [], pid: 1, stats: {}, players: {}, foes: [], snapAt: 0, loveAt: 3000, burnAt: 1000 };
     S.pow = (ARENA.hit[this.diffKey] || 1) * ARENA.dmg(n);
     S.pace = ARENA.pace(n);
+    S.ease = ARENA.ease[this.diffKey] || ARENA.ease.normal;
+    S.woke = 0;
     this.foeList.forEach(function (d) {
       var v = self.fv[d.uid], def = ARENA.bosses[d.id];
       S.foes.push({ uid: d.uid, id: d.id, def: def, main: d.main, must: d.must, x: v.x, y: v.y, hp: d.hp, maxHp: d.hp, phase: 1, act: null, nextAt: 1400 + d.uid * 500, last: "",
@@ -114,11 +116,21 @@ Object.assign(ArenaScene.prototype, {
       if (p.hp <= 0) {
         p.alive = false; p.burnUntil = 0; p.mash = null; p.rev = 0;
         self.txt(p.slot, "KNOCKED OUT!", "#ff8a80");
-        if (!self.alive().length) self.end(false);
+        if (!self.alive().length) self.allDown();
       }
     };
     // a guest's dodge takes a moment to get here: give it that moment before the hit counts
     if (!opt.tick && COOP.on && p.slot !== this.me) this.later(ARENA.lagGrace, land); else land();
+  },
+
+  // everybody is knocked out: a SECOND WIND if this difficulty still has one, otherwise the fight is lost
+  allDown: function () {
+    var S = this.sim, self = this;
+    if (S.over) return;
+    if (S.woke >= S.ease.wake) return this.end(false);
+    S.woke++;
+    this.players().forEach(function (p) { if (!p.away) { self.standUp(p, 0.6); p.invUntil = S.t + 2600; p.burnUntil = 0; p.slowUntil = 0; } });
+    this.ev({ e: "shout", uid: 0, text: "SECOND WIND!", col: "#7be08a" });
   },
 
   heal: function (p, n) {
@@ -362,7 +374,7 @@ Object.assign(ArenaScene.prototype, {
   },
   nearestTarget: function (f, alive) { var self = this; return alive.reduce(function (m, p) { return !m || self.dist(p, f) < self.dist(m, f) ? p : m; }, null); },
 
-  restMs: function (f) { var S = this.sim; return (650 + Math.random() * 450) * S.pace * (f.def.pace || 1) * [1, 0.8, 0.62][f.phase - 1]; },
+  restMs: function (f) { var S = this.sim; return (650 + Math.random() * 450) * S.pace * (f.def.pace || 1) * S.ease.rest * S.ease.rage[f.phase - 1]; },
 
   // after an attack: a short opening to hit back, and in phase 2 sometimes a second attack straight after
   after: function (f, a) {
@@ -370,7 +382,7 @@ Object.assign(ArenaScene.prototype, {
     if (a.move.type === "lecture") return;
     f.windUntil = S.t + (f.phase >= 3 ? 250 : 450);
     f.nextAt = S.t + this.restMs(f);
-    if (a.move.then && f.phase >= 2 && !a.chained && Math.random() < 0.7) {
+    if (a.move.then && f.phase >= 2 && !a.chained && Math.random() < S.ease.chain) {
       this.later(f.phase >= 3 ? 280 : 480, function () {
         var alive = self.alive();
         if (f.hp > 0 && !f.act && f.stunUntil <= S.t && alive.length && !S.over) { f.windUntil = 0; self.startMove(f, alive[Math.floor(Math.random() * alive.length)], a.move.then, true); }
@@ -397,7 +409,7 @@ Object.assign(ArenaScene.prototype, {
       this.ev({ e: "shout", uid: f.uid, text: "", say: "SHE CANNOT STOP TALKING. +50% DAMAGE!" });
       return;
     }
-    var wind = m.wind * (chained ? 0.8 : 1) * (f.phase >= 3 ? 0.88 : 1);
+    var wind = m.wind * S.ease.wind * (chained ? 0.8 : 1) * (f.phase >= 3 ? 0.88 : 1);
     var pow = S.pow * (f.weakUntil > t ? 0.5 : 1), dmg = (m.dmg || 0) * pow;
     var opt = { from: f, stun: m.stun, slow: m.slow, burn: m.burn, mock: m.mock };
     var tele = function (e) { self.ev(Object.assign({ e: "tele", uid: f.uid, ms: wind }, e)); };
@@ -490,7 +502,7 @@ Object.assign(ArenaScene.prototype, {
       tele({ shape: "circle", slot: who, x: tx, y: ty, r: 34, note: "MASH THE ATTACK BUTTON TO LIFT IT!" });
       act.fire = function () {
         var p = S.players[who]; if (!p || !p.alive) return;
-        var need = m.need + (f.phase - 1) * 2;
+        var need = Math.round((m.need + (f.phase - 1) * 2) * S.ease.mash);
         p.mash = { count: 0, need: need, until: S.t + m.ms, dmg: dmg, from: f };
         p.stunUntil = S.t + m.ms;
         self.ev({ e: "anim", foe: f.uid, a: "cast" });
