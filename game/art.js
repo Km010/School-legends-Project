@@ -630,6 +630,25 @@ ART.sprites = {
   ] },
 
   // ---- The Partimer Gangster: part-timers in black or dark jackets, orange aprons and a bandana each ----
+  // Note: teases First (story.js). PLACEHOLDER look: change the letters when we know how Note looks.
+  note: { w: 14, outline: true, face: 8, rows: [
+    "...h.hh.h.h...",
+    "...hhHhhhhh...",
+    "...hhHhhhhh...",
+    "...hsssssssh..",
+    "...kwkkkkwk...",
+    "...dsssssSS...",
+    "...ssRxxRsS...",
+    ".....sSSs.....",
+    "..VWWWWWWWWV..",
+    ".sVWWWWbWWWVs.",
+    ".sWWWWWbWWWWs.",
+    ".ssWWWWbWWWss.",
+    "...WWWWWWWV...",
+    "...bbbbbbbB...",
+    "...bbB..bbB...",
+    "...Jkk..kkJ..."
+  ] },
   // Thanet (the leader): red bandana, sunglasses
   thanet: { w: 14, outline: true, face: 8, rows: [
     "....hHHhhh....",

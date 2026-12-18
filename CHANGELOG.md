@@ -7,6 +7,10 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.1.0
+- In-game scenes: your controls stop and the characters act it out on the map (`story.js`); ESC skips.
+- New character Note (placeholder look) in room 233. The first time First walks up (as you or following you), Note teases First, First chases Note round the desks, catches them, and lets them go. Not in online rooms.
+
 ## 3.0.1
 - Winning a real-time boss fight gives its gold and gear again, like the turn-based fight did. The controls help now says M for the phone.
 
