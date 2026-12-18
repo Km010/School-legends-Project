@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.9.1
+- The iced tea cut-scene can play a recorded song: it plays `game/music/shut-up-chicken.mp3` when that file is there, and our own chicken tune when it is not.
+
 ## 3.9.0
 - New quest board: three tabs (Story, Side jobs, Done) with counts and a mark on the tab that has something for you. Each note is a row showing what to do next; the one ready to hand in comes first. Keys: up/down choose, left/right (or Q/E) change tab. Rank and seals have their own note.
 - The iced tea cut-scene has a chicken dance tune (our own): it drops on the first gulp and plays to the end of the scene.

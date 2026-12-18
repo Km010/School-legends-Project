@@ -21,6 +21,7 @@ const TEA = {
 
   // at the tea bar in Momocha
   begin: function (scene) {
+    SND.preload("chicken");
     var n = TEA.friends(scene.registry);
     if (n < TEA.CUPS) {
       scene.openDialog(["THE TEA BAR: four glasses, four drinkers. Come with four friends in your gang.",

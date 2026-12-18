@@ -83,6 +83,7 @@ class MomochaScene extends MapScene {
 
   create(data) {
     this.tea = null; this.story = null; this.shop = null;
+    SND.preload("chicken");                     // the iced tea cut-scene's song
     var was = this.registry.get("place") || {};
     this.door = (data && data.from) || (was.id === "momocha" && was.door) || "momocha";
     this.setup(data, {

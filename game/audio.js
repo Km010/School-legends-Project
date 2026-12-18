@@ -1,5 +1,6 @@
-// audio.js - all music and sound effects, made by the browser itself (no audio files to download).
-// Every tune here is original. To change a song, edit its notes in SND.SONGS.
+// audio.js - all music and sound effects, made by the browser itself.
+// Every tune written here is original. To change a song, edit its notes in SND.SONGS.
+// A song with `file:` plays that recording instead, when the file is in game/ (its notes are the spare).
 //
 //   SND.music("campus")   switch the background music
 //   SND.sfx("hit")        play a sound effect
@@ -337,7 +338,9 @@ const SND = {
     defeat: { bpm: 80, drums: "none", once: true, chords: "Am F E Am",
       tune: ["E5 - - - C5 - - -", "C5 - - - A4 - - -", "B4 - - - G#4 - - -", "A4 - - - - - . ."] },
     // the chicken dance of the iced tea cut-scene: our own tune. The hen answers each line (x = bok, X = BAWK)
+    // Put the recording at this path and it plays instead. `from` is the second it starts at.
     chicken: { bpm: 140, drums: "dance", once: true, chords: "C C F G C C F C",
+      file: "music/shut-up-chicken.mp3", from: 0, fileGain: 0.7,
       tune: ["G5 . G5 E5 C5 . . .", "A5 . G5 E5 G5 . . .", "F5 F5 A5 . C6 . . .", "D6 - B5 - G5 . . .",
              "G5 . G5 E5 C6 . . .", "A5 . C6 A5 G5 . . .", "F5 A5 C6 A5 D6 . . .", "C6 - G5 - C6 . . ."],
       cluck: [".....xxX", ".....x.X", ".....xxX", ".....xxX", ".....xxX", ".....x.X", ".....xxX", "....xxxX"] },
@@ -405,6 +408,30 @@ const SND = {
 
   note: function (s) { return s.replace("Bb", "A#"); },
 
+  /* ---------------- songs from a file ---------------- */
+  files: {},          // name -> { data, buffer }
+
+  // Fetch and unpack a song's recording before it is needed. No file is fine: the notes play instead.
+  preload: function (name) {
+    var def = SND.SONGS[name];
+    if (!def || !def.file) return;
+    var f = SND.files[name];
+    if (f) return SND.decode(f);
+    f = SND.files[name] = {};
+    fetch(def.file + "?v=" + GAME_VERSION)
+      .then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+      .then(function (data) { f.data = data; SND.decode(f); })
+      .catch(function () { delete SND.files[name]; });          // no network: try again next time
+  },
+
+  decode: function (f) {
+    if (!SND.ctx || !f.data) return;                          // no sound yet (nothing has been pressed)
+    var data = f.data;
+    f.data = null;
+    var p = SND.ctx.decodeAudioData(data, function (b) { f.buffer = b; }, function () {});
+    if (p && p.catch) p.catch(function () {});
+  },
+
   music: function (name) {
     SND.wanted = name;
     if (!SND.ctx) return;
@@ -421,6 +448,16 @@ const SND = {
     SND.song.bus = SND.ctx.createGain();
     SND.song.bus.gain.value = def.gain || 1;
     SND.song.bus.connect(SND.musicBus);
+    var file = def.file && SND.files[name];
+    if (file && file.buffer) {                                // the recording, instead of the notes
+      var src = SND.ctx.createBufferSource(), g = SND.ctx.createGain();
+      src.buffer = file.buffer;
+      g.gain.value = def.fileGain || 1;
+      src.connect(g); g.connect(SND.song.bus);
+      src.start(0, Math.min(def.from || 0, Math.max(0, file.buffer.duration - 1)));
+      SND.song.src = src;
+      return;
+    }
     if (def.fine) SND.rig(SND.song);
     SND.timer = setInterval(SND.pump, 40);
     SND.pump();
@@ -432,6 +469,7 @@ const SND = {
     SND.song = null;
     if (!s) return;
     s.bus.gain.setTargetAtTime(0.0001, SND.ctx.currentTime, 0.06);
+    if (s.src) try { s.src.stop(SND.ctx.currentTime + 0.3); } catch (e) { }
     setTimeout(function () {
       s.bus.disconnect();
       (s.nodes || []).forEach(function (n) { try { n.disconnect(); } catch (e) { } });
