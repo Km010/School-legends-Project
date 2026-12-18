@@ -21,7 +21,9 @@ const QUESTBOARD = {
     patrol:   { head: "BOUNTY", pic: ["a_map"], where: "(Multi Dome and canteen)",
                 steps: [["Check the Multi Dome stage", "dome"], ["Check the canteen drinks station", "canteen"]] },
     homework: { head: "HELP WANTED!", pic: ["a_quest"], where: "(Phanurangsi, ground floor)",
-                steps: [["Read the Phanurangsi notice board", "read"]] }
+                steps: [["Read the Phanurangsi notice board", "read"]] },
+    eco:      { head: "HELP WANTED!", pic: ["gd_potplant"], where: "(toilets and school garden)",
+                steps: [["Pick up the plant by the toilets", "sapling"], ["Dig soil in the school garden", "soil"], ["Plant it in the toilet", "planted"]] }
   },
   RANKS: [[10, "SCHOOL LEGEND"], [6, "HERO"], [3, "HELPER"], [0, "ROOKIE"]]
 };
@@ -71,6 +73,8 @@ QUESTBOARD.mark = function (reg) {
 /* ---------------- painted pictures (one painted pixel = 3 screen pixels) ---------------- */
 QUESTBOARD.paint = function (scene) {
   var tx = scene.textures;
+  var pp = GARDEN.props.potplant;
+  GARDEN.paint(scene, "gd_potplant", pp[0], pp[1], pp[2]);
   function make(key, w, h, draw) {
     if (tx.exists(key)) return;
     var cv = document.createElement("canvas");
@@ -165,7 +169,7 @@ QUESTBOARD.paint = function (scene) {
       }
     });
   }
-  paper("qb_note_a", 43, 64); paper("qb_note_b", 49, 62); paper("qb_big", 184, 162, true);
+  paper("qb_note_a", 43, 64); paper("qb_note_b", 41, 62); paper("qb_big", 184, 162, true);
 
   make("qb_pin", 5, 6, function (r) {
     r("rgba(0,0,0,0.3)", 2, 4, 3, 2); r("#20222a", 0, 0, 5, 5); r("#b9c0cc", 1, 1, 3, 3); r("#ffffff", 1, 1, 1, 1); r("#767d8a", 3, 3, 1, 1);
@@ -261,8 +265,8 @@ QUESTBOARD.open = function (scene) {
 
   /* ---- the board ---- */
   function card(n, i) {
-    var top = i < 5, w = top ? 129 : 147, h = top ? 192 : 186;
-    var x = top ? 110 + i * 145 : 94 + (i - 5) * 153, y = top ? [92, 84, 95, 86, 93][i] : [306, 313, 304, 311, 305][i - 5];
+    var top = i < 5, w = top ? 129 : 123, h = top ? 192 : 186;
+    var x = top ? 110 + i * 145 : 78 + (i - 5) * 129, y = top ? [92, 84, 95, 86, 93][i] : [306, 313, 304, 311, 305, 312][i - 5];
     var d = 5303, left = x - w / 2, from = objs.length;
     var locked = n.state === "locked", paper = top ? "qb_note_a" : "qb_note_b";
     var c = { n: n, x: x, up: false };

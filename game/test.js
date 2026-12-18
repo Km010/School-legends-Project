@@ -246,7 +246,7 @@ const TEST = {
             reg.set("won", true); reg.set("wonHistory", true); reg.set("wonGang", true); reg.set("wonGym", true);
             var jobs = {};
             D.quests.forEach(function (job) { jobs[job.id] = "done"; });
-            QUESTS.set(reg, { met: true, gang: true, shades: true, jobs: jobs, follow: "main", dome: true, canteen: true, read: true });
+            QUESTS.set(reg, { met: true, gang: true, shades: true, jobs: jobs, follow: "main", dome: true, canteen: true, read: true, sapling: true, soil: true, planted: true });
             note("STORY FINISHED");
           } },
           { label: "RESET THE STORY (KEEP GANG, GOLD, BAG)", keep: true, act: function () {

@@ -134,12 +134,8 @@ TOILET.draw = function (scene) {
     g.fillStyle(0xd7d9d6, 1); g.fillRect(cx - 24, 148, 48, 4);
     g.fillStyle(0xb9bec2, 1); g.fillRect(cx + 12, 112, 10, 6);             // flush button
     g.fillStyle(0xf6f6f2, 1); g.fillEllipse(cx, 168, 58, 40);              // seat
-    g.fillStyle(0xc9ced1, 1); g.fillEllipse(cx, 168, 40, 26);              // the bowl, now full of dirt
-    g.fillStyle(0x5a3a1e, 1); g.fillEllipse(cx, 168, 36, 22);
-    g.fillStyle(0x7a4f2a, 1); g.fillEllipse(cx, 166, 30, 14);              // a mound of soil
-    g.fillStyle(0x9a6a3a, 1); g.fillRect(cx - 9, 165, 3, 2); g.fillRect(cx + 5, 167, 3, 2); g.fillRect(cx - 2, 170, 3, 2);
-    g.fillStyle(0x3b2410, 1); g.fillRect(cx - 12, 168, 3, 2); g.fillRect(cx + 9, 165, 3, 2);
-    g.fillStyle(0x7a4f2a, 1); g.fillRect(cx - 26, 172, 3, 2); g.fillRect(cx + 22, 175, 3, 2);   // soil crumbs on the seat
+    g.fillStyle(0xc9ced1, 1); g.fillEllipse(cx, 168, 40, 26);              // the bowl
+    g.fillStyle(0x9fd6f3, 1); g.fillEllipse(cx, 169, 30, 17);
     g.fillStyle(0xe9e9e4, 1); g.fillRect(cx - 18, 184, 36, 32);            // base
     g.fillStyle(0xcfd2d0, 1); g.fillRect(cx - 18, 210, 36, 6);
     g.fillStyle(0xffffff, 1); g.fillRect(x0 + 80, 138, 14, 14);            // paper roll on the wall
@@ -151,19 +147,6 @@ TOILET.draw = function (scene) {
     g.fillStyle(TOILET.ORANGE_DARK, 1); g.fillRect(x0, 104, 108, 7);
     g.fillStyle(0x3aa55a, 1); g.fillRect(x0 + 13, 150, 5, 8);              // green = free
 
-    // the sapling: drawn around its own base so it can sway a little
-    var sap = scene.add.graphics().setDepth(1);
-    sap.x = cx; sap.y = 167;
-    sap.fillStyle(0x5f8a2f, 1); sap.fillRect(-1, -30, 3, 30);              // stem
-    sap.fillStyle(0x3d6a1e, 1); sap.fillRect(1, -30, 1, 30);
-    sap.fillStyle(0x4fb23f, 1);                                             // leaves, left and right
-    sap.fillTriangle(-1, -10, -17, -17, -3, -20); sap.fillTriangle(2, -17, 18, -24, 4, -27);
-    sap.fillStyle(0x7ed957, 1);
-    sap.fillTriangle(-1, -10, -14, -15, -3, -17); sap.fillTriangle(2, -17, 15, -22, 4, -24);
-    sap.fillStyle(0x4fb23f, 1); sap.fillTriangle(0, -30, -9, -38, 1, -42); sap.fillTriangle(1, -30, 11, -37, 2, -43);   // the two top leaves
-    sap.fillStyle(0x7ed957, 1); sap.fillTriangle(0, -31, -7, -37, 1, -40);
-    sap.fillStyle(0x7a4f2a, 1); sap.fillRect(-4, -1, 9, 3);                 // soil heaped round the stem
-    scene.tweens.add({ targets: sap, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   })();
 
   // stall 3: someone else is in there
@@ -231,6 +214,30 @@ TOILET.draw = function (scene) {
   sign.fillStyle(0x23252b, 1); sign.fillRect(638, 318, 4, 16); sign.fillRect(638, 338, 4, 4);
 };
 
+// The plant in stall 2 (the "Eco-friendly" quest): soil in the bowl and the sapling.
+TOILET.sapling = function (scene) {
+  var cx = TOILET.STALLS[1] + 54;
+  var g = scene.add.graphics().setDepth(0.5);
+    g.fillStyle(0x5a3a1e, 1); g.fillEllipse(cx, 168, 36, 22);
+    g.fillStyle(0x7a4f2a, 1); g.fillEllipse(cx, 166, 30, 14);              // a mound of soil
+    g.fillStyle(0x9a6a3a, 1); g.fillRect(cx - 9, 165, 3, 2); g.fillRect(cx + 5, 167, 3, 2); g.fillRect(cx - 2, 170, 3, 2);
+    g.fillStyle(0x3b2410, 1); g.fillRect(cx - 12, 168, 3, 2); g.fillRect(cx + 9, 165, 3, 2);
+    g.fillStyle(0x7a4f2a, 1); g.fillRect(cx - 26, 172, 3, 2); g.fillRect(cx + 22, 175, 3, 2);   // soil crumbs on the seat
+    // the sapling: drawn around its own base so it can sway a little
+    var sap = scene.add.graphics().setDepth(1);
+    sap.x = cx; sap.y = 167;
+    sap.fillStyle(0x5f8a2f, 1); sap.fillRect(-1, -30, 3, 30);              // stem
+    sap.fillStyle(0x3d6a1e, 1); sap.fillRect(1, -30, 1, 30);
+    sap.fillStyle(0x4fb23f, 1);                                             // leaves, left and right
+    sap.fillTriangle(-1, -10, -17, -17, -3, -20); sap.fillTriangle(2, -17, 18, -24, 4, -27);
+    sap.fillStyle(0x7ed957, 1);
+    sap.fillTriangle(-1, -10, -14, -15, -3, -17); sap.fillTriangle(2, -17, 15, -22, 4, -24);
+    sap.fillStyle(0x4fb23f, 1); sap.fillTriangle(0, -30, -9, -38, 1, -42); sap.fillTriangle(1, -30, 11, -37, 2, -43);   // the two top leaves
+    sap.fillStyle(0x7ed957, 1); sap.fillTriangle(0, -31, -7, -37, 1, -40);
+    sap.fillStyle(0x7a4f2a, 1); sap.fillRect(-4, -1, 9, 3);                 // soil heaped round the stem
+    scene.tweens.add({ targets: sap, angle: { from: -3, to: 3 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+};
+
 class ToiletScene extends MapScene {
   constructor() { super("Toilet"); }
 
@@ -243,6 +250,7 @@ class ToiletScene extends MapScene {
     });
     var self = this;
     TOILET.draw(this);
+    if (GARDEN.has(this.registry, "planted")) TOILET.sapling(this);
     this.solids.push({ x: 92, y: 330, w: 62, h: 18 });         // the mop bucket
     this.solids.push({ x: 624, y: 342, w: 32, h: 12 });        // the wet floor sign
 
@@ -264,10 +272,25 @@ class ToiletScene extends MapScene {
       }
     };
     this.interactables.push(this.stall1It);
-    spot("stall2", "LOOK AT THE SAPLING", TOILET.STALLS[1] + 54, 252, 186, [
-      "The door is open. Someone planted a tiny sapling in the toilet.",
-      "It is growing happily in the dirt. Best flower pot in the whole school."
-    ]);
+    var stall2 = { x: TOILET.STALLS[1] + 54, y: 252, tag: "stall2", name: "LOOK AT STALL 2", top: 186 };
+    var planted = function () { return GARDEN.has(self.registry, "planted"); };
+    if (planted()) stall2.name = "LOOK AT THE SAPLING";
+    stall2.act = function () {
+      var reg = self.registry;
+      if (planted()) {
+        self.openDialog(["The door is open. Someone planted a tiny sapling in the toilet.", "It is growing happily in the dirt. Best flower pot in the whole school."]);
+      } else if (GARDEN.active(reg) && GARDEN.has(reg, "sapling") && GARDEN.has(reg, "soil")) {
+        TOILET.sapling(self);
+        stall2.name = "LOOK AT THE SAPLING";
+        self.hintSrc = null;
+        GARDEN.got(self, "planted", "PLANTED! GO BACK TO BIG BOSS.");
+      } else if (GARDEN.active(reg)) {
+        self.openDialog([GARDEN.has(reg, "sapling") ? "You have the plant. It still needs soil from the garden." : (GARDEN.has(reg, "soil") ? "You have soil. Now the plant from the pot outside." : "An empty toilet. It needs a plant and some soil.")]);
+      } else {
+        self.openDialog(["The door is open. A clean, empty toilet.", "Nothing lives here. Yet."]);
+      }
+    };
+    this.interactables.push(stall2);
     spot("stall3", "KNOCK ON STALL 3", TOILET.STALLS[2] + 54, 252, 186, [
       "*knock knock*",
       "A tiny whisper comes from inside. \"...is the science test over yet?\"",

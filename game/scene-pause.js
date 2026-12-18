@@ -251,7 +251,7 @@ class PauseMenu {
     CAMPUS.draw(this.scene, T, { depth: 6003, labels: false, shortLabels: true, fontSize: 6 }).forEach(function (o) { o.setScrollFactor(0); self.content.push(o); });
 
     var place = this.scene.registry.get("place") || DEFAULT_PLACE;
-    var home = D.campus.buildings.filter(function (b) { return place.id === "bldg9" ? b.lab : (place.id === "bldg6" ? b.history : (place.id === "toilet" ? b.toilet : b.home)); })[0];
+    var home = D.campus.buildings.filter(function (b) { return place.id === "bldg9" ? b.lab : (place.id === "bldg6" || place.id === "garden" ? b.history : (place.id === "toilet" ? b.toilet : b.home)); })[0];
     var hx = T.X(home.x + home.w - 10), hy = T.Y(home.y + 10);
     var px = hx, py = hy;
     var where;
@@ -266,6 +266,8 @@ class PauseMenu {
       where = "YOU ARE IN PHANURANGSI, FLOOR " + place.floor + ".";
     } else if (place.id === "toilet") {
       where = "YOU ARE IN THE SCHOOL TOILET.";
+    } else if (place.id === "garden") {
+      where = "YOU ARE IN THE SCHOOL GARDEN.";
     } else if (place.id === "room") {
       where = "YOU ARE IN BUILDING 2, FLOOR " + place.floor + ", ROOM " + roomNumber(place.floor, place.room) + ".";
     } else if (place.id === "corridor") {
@@ -275,7 +277,7 @@ class PauseMenu {
     }
     var goal = QUESTS.tracked(this.scene.registry);
     var t = goal && QUESTS.target(this.scene.registry, goal.id, this.scene);
-    var gb = t && D.campus.buildings.find(function (b) { return b.id === t.b; });
+    var gb = t && D.campus.buildings.find(function (b) { return b.id === (t.map || t.b); });
     if (gb) this.put(this.scene.add.image(T.X(gb.x + gb.w / 2), T.Y(gb.y + 10), "star").setScale(2.2)).setDepth(6004);
     var dot = this.put(this.scene.add.circle(px, py, 6, 0xff3b3b, 1).setStrokeStyle(2, 0xffffff, 1));
     dot.setDepth(6004);

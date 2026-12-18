@@ -814,7 +814,12 @@ window.GAME_DATA = {
       reward: { items: { candy: 2 } },
       ask: ["Sugus: I need information. The notice board in Phanurangsi, ground floor. Read it so I don't have to."],
       wait: "Sugus: The board has not been read. I can tell.",
-      done: ["Sugus: History is room 625. I knew that. Probably.", "Reward: 2 Fruit Candy."] }
+      done: ["Sugus: History is room 625. I knew that. Probably.", "Reward: 2 Fruit Candy."] },
+    { id: "eco", name: "Eco-friendly", goal: "Plant the sapling in the school toilet", ready: "Tell BIG BOSS the toilet is green now",
+      reward: { gold: 25, items: { yadom: 1 } },
+      ask: ["Sugus: The toilet needs to be eco-friendly. There is a plant in a pot by the outside toilets. Take it.", "Sugus: Get soil from the garden behind Phanurangsi, and plant it inside."],
+      wait: "Sugus: The toilet is still not green. Plant, soil, toilet.",
+      done: ["Sugus: A plant in a toilet. Very eco. I am proud.", "Reward: 25 gold and a Ya Dom."] }
   ],
 
   // ---- Momocha, the bubble tea cafe (Peach's favourite place). Edit the menu here. ----

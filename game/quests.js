@@ -52,6 +52,7 @@ const QUESTS = {
     if (q.jobs[id] !== "active") return false;
     if (id === "drink") return !!reg.get("drink");
     if (id === "patrol") return !!(q.dome && q.canteen);
+    if (id === "eco") return !!q.planted;
     return !!q.read;
   },
   readyJobs: function (reg) { return D.quests.filter(function (job) { return QUESTS.ready(reg, job.id); }); },
@@ -85,7 +86,7 @@ const QUESTS = {
     q.jobs[id] = "active";
     QUESTS.set(reg, { jobs: q.jobs, follow: id });            // a job you just took: the arrow leads to it
   },
-  FLAGS: { patrol: ["dome", "canteen"], homework: ["read"] },     // what a job remembers while you do it
+  FLAGS: { patrol: ["dome", "canteen"], homework: ["read"], eco: ["sapling", "soil", "planted"] },     // what a job remembers while you do it
   drop: function (reg, id) {
     var q = QUESTS.state(reg);
     delete q.jobs[id];
@@ -103,7 +104,7 @@ const QUESTS = {
       x = (scene.player.x - scene.T.ox) / scene.T.fx;
       y = 70 + (scene.player.y - scene.T.oy) / scene.T.fy;
     } else {
-      var home = list.find(function (b) { return place.id === "bldg9" ? b.lab : (place.id === "bldg6" ? b.history : (place.id === "toilet" ? b.toilet : b.home)); });
+      var home = list.find(function (b) { return place.id === "bldg9" ? b.lab : (place.id === "bldg6" || place.id === "garden" ? b.history : (place.id === "toilet" ? b.toilet : b.home)); });
       x = home.door[0]; y = home.door[1];
     }
     var far = function (b) { return Math.hypot(b.door[0] - x, b.door[1] - y) - (b.id === QUESTS.shop ? 12 : 0); };     // 12: no flicker half way
@@ -122,6 +123,12 @@ const QUESTS = {
     if (id === "drink") return { b: QUESTS.nearestShop(reg, scene) };
     if (id === "patrol") return { b: QUESTS.state(reg).dome ? "canteen" : "dome" };
     if (id === "homework") return { b: "phanu", floor: 1, tag: "notice" };
+    if (id === "eco") {                        // b = where the arrow leads, map = the building the star goes on
+      var f = QUESTS.state(reg);
+      if (!f.sapling) return { b: "pot", map: "toilet" };
+      if (!f.soil) return { b: "garden", map: "phanu", tag: "soil" };
+      return { b: "toilet", tag: "stall2" };
+    }
     return null;
   },
 
@@ -137,6 +144,7 @@ const QUESTS = {
       return "leave";
     }
     if (here === "toilet") return t.b === "toilet" ? t.tag : "leave";
+    if (here === "garden") return t.b === "garden" ? t.tag : "leave";
     if (here === "room") return "leave";
     var inside = { corridor: "building2", bldg9: "bldg9", bldg6: "phanu" }[here];
     if (inside !== t.b) return "down";
@@ -433,7 +441,7 @@ const QUESTS = {
 
     // the star on the little campus map
     if (scene.mini) {
-      var b = t && D.campus.buildings.find(function (x) { return x.id === t.b; });
+      var b = t && D.campus.buildings.find(function (x) { return x.id === (t.map || t.b); });
       if (!ui.star) ui.star = scene.add.image(0, 0, "star").setScale(1.6).setDepth(4804).setScrollFactor(0);
       ui.star.setVisible(!!b && !scene.shop && scene.mini.you.visible).setAlpha(Math.floor(time / 300) % 2 ? 1 : 0.45);
       if (b) ui.star.setPosition(scene.mini.T.X(b.x + b.w / 2), scene.mini.T.Y(b.y + b.h / 2));
@@ -449,7 +457,7 @@ const QUESTS = {
     var cam = scene.cameras.main;
     var view = cam.worldView;
     var top = it.top !== undefined ? it.top : it.y - 66;
-    var off = scene.mini && (it.x < view.x + 30 || it.x > view.right - 30 || it.y < view.y + 90 || it.y > view.bottom - 60);
+    var off = (scene.mini || scene.scrolls) && (it.x < view.x + 30 || it.x > view.right - 30 || it.y < view.y + 90 || it.y > view.bottom - 60);
     if (off) {          // not on screen yet: point at it from beside the player
       var p = scene.player;
       var a = Math.atan2(it.y - p.y, it.x - p.x);
