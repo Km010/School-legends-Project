@@ -34,6 +34,10 @@ class ArenaScene extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 0, 0, 0);
     SND.music(this.stageId === "nette" ? "battle" : "boss"); SND.sfx("bell");
 
+    if (COOP.on && this.cfg.players) this.cfg.players = this.cfg.players.map(function (p) {   // somebody may have changed friend while this screen was loading
+      var q = COOP.players.filter(function (x) { return x.slot === p.slot; })[0];
+      return q && q.hero ? Object.assign({}, p, { hero: q.hero }) : p;
+    });
     this.list = (this.cfg.players || (this.cfg.party || ["pk"]).map(function (h, i) { return { slot: i, hero: h }; })).filter(function (p) { return p.hero; });
     this.n = Math.max(1, this.list.filter(function (p) { return !p.away; }).length);
     var picked = this.list.map(function (p) { return p.hero; });
@@ -169,11 +173,14 @@ class ArenaScene extends Phaser.Scene {
     this.view[slot] = a;
     this.list = this.list.map(function (p) { return p.slot === slot ? Object.assign({}, p, { hero: hero }) : p; });
     var p = this.sim && this.sim.players[slot];
-    if (p) {                                               // the host: the same share of health, fresh powers after a short wait
+    if (p) {                                               // the host: the same share of health; each friend keeps their own cooldowns
+      p.cdBy = p.cdBy || {};
+      p.cdBy[p.hero] = p.cd;
+      var old = p.cdBy[hero] || {};
       p.hero = hero; p.maxHp = max; p.hp = a.hp; p.atk = h.atk;
       var t = this.sim.t;
-      p.cd = {}; (ARENA.skills[hero] || []).forEach(function (s, i) { if (i) p.cd[i] = t + 3000; });
-      p.combo = 0; p.critNext = false; p.mash = null; p.stunUntil = 0;
+      p.cd = {}; (ARENA.skills[hero] || []).forEach(function (s, i) { if (i) p.cd[i] = Math.max(old[i] || 0, t + 3000); });
+      p.combo = 0; p.critNext = false;
       p.dmgUntil = p.takeUntil = p.reflectUntil = p.tauntUntil = p.madUntil = p.trainUntil = p.forgeUntil = 0;
     }
     if (slot === this.me) {

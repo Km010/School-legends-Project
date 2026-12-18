@@ -169,10 +169,10 @@ Object.assign(ArenaScene.prototype, {
       step = (t - p.comboAt <= ARENA.comboWindow) ? (p.combo + 1) % ARENA.combo.length : 0;
       base *= ARENA.combo[step]; big = step === ARENA.combo.length - 1;
     }
-    var act = function (a) { self.ev({ e: "anim", who: slot, a: a, uid: f.uid, sk: i }); };
+    var act = function (a, miss) { var e = { e: "anim", who: slot, a: a, uid: f.uid }; if (!miss) e.sk = i; self.ev(e); };
     switch (sk.type) {
       case "melee":
-        act("attack" + (step ? step + 1 : ""));
+        act("attack" + (step ? step + 1 : ""), far > sk.range + rad);
         if (far > sk.range + rad) return deny("TOO FAR");
         if (sk.train && p.trainUntil > t) base *= 1.4;
         this.hitFoe(p, f, base, { crit: sk.crit, big: big });
@@ -233,7 +233,7 @@ Object.assign(ArenaScene.prototype, {
             self.txt(q.slot, pick[0] + "!", "#ffd866");
           });
         } else if (sk.what === "recharge") {
-          this.players().forEach(function (q) { if (q.slot !== slot) q.cd = {}; });
+          this.players().forEach(function (q) { if (q.slot !== slot) { q.cd = {}; q.cdBy = {}; } });
           this.txt(slot, "SKILLS READY!", "#7be08a");
         } else if (sk.what === "purify") {
           this.alive().forEach(function (q) { if (self.dist(p, q) <= 260) { q.burnUntil = 0; q.stunUntil = 0; q.slowUntil = 0; } });
@@ -293,7 +293,7 @@ Object.assign(ArenaScene.prototype, {
     this.players().forEach(function (p) {
       if (COOP.on && !p.away) {                              // somebody left the room
         var cp = COOP.players.filter(function (x) { return x.slot === p.slot; })[0];
-        if (cp && cp.away) { p.away = true; p.alive = false; p.mash = null; if (!self.alive().length) self.end(false); }
+        if (cp && cp.away) { p.away = true; p.alive = false; p.mash = null; if (!self.alive().length) self.allDown(); }
       }
       if (p.mash && t >= p.mash.until) { var m = p.mash; p.mash = null; p.stunUntil = 0; p.invUntil = 0; self.hurtPlayer(p, m.dmg, { from: m.from }); }
       if (!p.alive && !p.away) {                             // a friend standing close gets them up

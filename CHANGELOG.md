@@ -7,6 +7,10 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.6.1
+- Co-op fixes: changing friend keeps each friend's cooldowns (and does not get you out of a stun or a deadlift), updates the friends standing on everybody's map, works after a fight is won, and reaches a screen that was still loading. Leaving players no longer waste the second wind. Your own emote hop shows. No made-up voice over recorded ones; no hit effects on a swing that misses.
+- Cut-scene fixes: the camera stays on the chase, First really runs behind Note, the slow-motion grab is visible, ESC: SKIP can be read, film bars reach the edges of wide screens, zooming is off while it plays.
+
 ## 3.6.0
 - The First and Note scene is filmed properly: film bars and soft dark edges, the camera moves in and follows, slow motion for the anger and the grab, dust, a flash and a change of music. The lines are the same. ESC still skips.
 

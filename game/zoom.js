@@ -116,7 +116,7 @@ function start() {
   // (gx, gy) = the spot of the screen to keep still (game pixels)
   function zoomTo(z2, gx, gy) {
     var s = current();
-    if (!s) return;
+    if (!s || (s.story && s.story.on)) return;               // a scene being acted out drives the camera
     z2 = between(z2, minZoom(s), ZOOM.max);
     if ((ZOOM.z > 1.005 && z2 < 1) || (ZOOM.z < 0.995 && z2 > 1)) z2 = 1;     // stop at normal size on the way past
     if (Math.abs(z2 - 1) < 0.005) { if (ZOOM.scene) detach(); return; }
@@ -152,6 +152,7 @@ function start() {
     if (ZOOM.scene && ZOOM.scene !== s) detach();
     if (!ZOOM.scene) attach(s);
     ZOOM.z = Math.min(z, ZOOM.max); ZOOM.cx = cx; ZOOM.cy = cy;
+    ZOOM.manualUntil = Date.now() + 250;                     // do not drift towards your own character meanwhile
     apply();
   };
   ZOOM.by = function (factor) { zoomTo(ZOOM.z * factor, W2, H2); };

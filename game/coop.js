@@ -350,7 +350,7 @@ COOP.emit = function (name, data) {
     var me = playerBySlot(COOP.me);
     if (me) me.away = false;
     if (!COOP.on) begin({ players: msg.players, diff: COOP.settings.diff, timer: COOP.settings.timer, resumed: true });
-    else { applyDiff(COOP.settings.diff); if (me) wear(me.hero); COOP.emit("lobby"); }
+    else { applyDiff(COOP.settings.diff); if (me) wear(me.hero); resync(); COOP.emit("lobby"); }
   }
 
   api.pick = function (hero) {
@@ -423,7 +423,7 @@ COOP.emit = function (name, data) {
     var why = "";
     if (COOP.players.some(function (x) { return x !== p && x.hero === hero; })) why = "SOMEBODY ELSE IS PLAYING THAT FRIEND.";
     else if (COOP.inBattle && !COOP.arena) why = "NOT IN THE MIDDLE OF THIS FIGHT.";
-    else if (COOP.arena && COOP.arena.onBossSide(hero)) why = "THAT FRIEND IS FIGHTING FOR THE TEACHER!";
+    else if (COOP.arena && !COOP.arena.ended && COOP.arena.onBossSide(hero)) why = "THAT FRIEND IS FIGHTING FOR THE TEACHER!";
     else if (Date.now() - (swapAt[slot] || 0) < 3000) why = "WAIT A MOMENT BEFORE CHANGING AGAIN.";
     if (why) {
       if (slot === COOP.me) toast(T(why), true); else if (p.peer) COOP.link.send(p.peer, { k: "no", why: why });
@@ -439,8 +439,13 @@ COOP.emit = function (name, data) {
     delete COOP.forfeit[p.hero];
     p.hero = hero;
     if (COOP.arena) safe(function () { COOP.arena.swapHero(slot, hero); });
-    if (slot === COOP.me) wear(hero);
+    if (slot === COOP.me) wear(hero); else resync();
     COOP.emit("lobby");
+  }
+  // somebody else changed friend: put the right people back to standing around the map
+  function resync() {
+    var s = activeScene();
+    if (s && s.player && s.homes && s.syncGang && s.sys.isActive()) safe(function () { s.syncGang(); });
   }
   // I am this friend now: in my save-less game of the room, and on the map I am on
   function wear(hero) {

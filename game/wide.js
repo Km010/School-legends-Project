@@ -327,14 +327,15 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
 
     // just before every picture: put the cameras where they belong, and repaint the sides if the place changed
     game.events.on("prerender", function () {
-      var theme = null, place = null, dim = 0;
+      var theme = null, place = null, dim = 0, film = [];
       keepStickOffBoard();
       game.scene.getScenes(true).forEach(function (s) {
         var key = s.scene.key;
         if (key === "Sides" || key === "Shade" || key === "Boot" || key === "CoopHud") return;
         centreMenus(s);
         s.children.list.forEach(function (o) {      // a black sheet over the whole middle = a menu is open
-          if (o.type === "Rectangle" && o.visible && o.width >= W && o.height >= 600 && o.fillColor === 0) dim = Math.max(dim, o.fillAlpha * o.alpha);
+          if (o.__film) { if (o.visible && o.alpha > 0) film.push(o); }     // film bars and flashes: carried on into the sides
+          else if (o.type === "Rectangle" && o.visible && o.width >= W && o.height >= 600 && o.fillColor === 0) dim = Math.max(dim, o.fillAlpha * o.alpha);
         });
         var cam = s.cameras.main;
         var zooming = typeof ZOOM !== "undefined" && ZOOM.scene === s;
@@ -354,13 +355,19 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
         place = s;
       });
 
-      var key3 = dim && WIDE.ox ? dim + "|" + WIDE.ox : "";
+      var key3 = (dim || film.length) && WIDE.ox ? dim + "|" + WIDE.ox + "|" + film.map(function (o) { return Math.round(o.y) + ":" + o.alpha.toFixed(2); }).join() : "";
       if (shadeScene && key3 !== shaded) {
         shaded = key3;
         shadeScene.cameras.main.setViewport(0, 0, WIDE.vw, 600);
         shadeScene.g.clear();
         if (key3) {
           game.scene.bringToTop("Shade");
+          film.forEach(function (o) {
+            var vig = o.__film === "vig", h = vig ? 600 : o.height * o.scaleY, y = vig ? 0 : o.y - h * o.originY;
+            shadeScene.g.fillStyle(vig ? 0x08060f : o.fillColor, vig ? o.alpha * 0.75 : o.alpha * o.fillAlpha);
+            shadeScene.g.fillRect(0, y, WIDE.ox, h);
+            shadeScene.g.fillRect(WIDE.ox + W, y, WIDE.ox, h);
+          });
           shadeScene.g.fillStyle(0x000000, dim);
           shadeScene.g.fillRect(0, 0, WIDE.ox, 600);
           shadeScene.g.fillRect(WIDE.ox + W, 0, WIDE.ox, 600);

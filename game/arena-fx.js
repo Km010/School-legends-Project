@@ -54,7 +54,10 @@ const ARENAFX = {
     var now = Date.now(), key = who + "_" + (kind === "hurt" ? "hurt" : "say");
     if (now - (ARENAFX.last[key] || 0) < gap) return;
     ARENAFX.last[key] = now;
-    if (clip && typeof VOICE !== "undefined" && VOICE.say(who, clip, kind === "atk" || kind === "cast" ? "attack" : null, !important)) return;
+    if (typeof VOICE !== "undefined" && (VOICE.has(who + "_hurt") || VOICE.has(who + "_hello"))) {   // they have recordings: never a made-up sound
+      if (clip) VOICE.say(who, clip, kind === "atk" || kind === "cast" ? "attack" : null, !important);
+      return;
+    }
     vocal(who, kind);
   }
 
@@ -124,6 +127,7 @@ const ARENAFX = {
   // the whole screen lights up in one colour for a moment
   function tint(sc, col, alpha, ms) {
     var r = keep(sc, sc.add.rectangle(W / 2, 300, 1100, 600, col, alpha).setDepth(930).setBlendMode(ADD));
+    r.__film = true;
     gone(sc, r, { alpha: 0 }, ms);
   }
   // a big skill: a stripe with the friend's face and the skill's name slides across
@@ -354,6 +358,7 @@ const ARENAFX = {
     safe(function () {
       Object.keys(sc.fv).forEach(function (u, i) { sc.fv[u].drop = { t0: null, wait: 150 + i * 220 }; });
       var top = sc.add.rectangle(W / 2, -40, 1100, 80, 0x000000).setDepth(985), bottom = sc.add.rectangle(W / 2, 640, 1100, 80, 0x000000).setDepth(985);
+      top.__film = bottom.__film = true;
       var name = UI.text(sc, -260, 330, sc.boss.tag.text, 30, "#ff8a80", { stroke: "#1a1a24", strokeThickness: 9, raw: true }).setOrigin(0.5).setDepth(986);
       sc.tweens.add({ targets: top, y: 0, duration: 220 });
       sc.tweens.add({ targets: bottom, y: 600, duration: 220 });
@@ -365,6 +370,18 @@ const ARENAFX = {
   };
 
   /* ================================================================ emotes: whoever sends one hops */
+  if (typeof MapScene !== "undefined") {
+    var oldMapUpdate = MapScene.prototype.update;
+    MapScene.prototype.update = function (time, delta) {
+      var r = oldMapUpdate.apply(this, arguments), p = this.player;
+      if (p && p.emoteHop !== undefined && p.img && p.img.active) {
+        p.emoteHop += Math.min(50, delta || 16);
+        if (p.emoteHop >= 520) delete p.emoteHop;
+        else { var up = Math.abs(Math.sin(p.emoteHop / 260 * Math.PI)) * 18; p.img.y -= up; p.tag.y -= up; }
+      }
+      return r;
+    };
+  }
   if (typeof COOP !== "undefined") {
     var emit = COOP.emit;
     COOP.emit = function (name, data) {
@@ -376,6 +393,7 @@ const ARENAFX = {
         if (data.slot === COOP.me) { s = game.scene.getScenes(true).filter(function (x) { return x.player && x.makeActor; })[0]; a = s && s.player; }
         else a = COOP.ghosts[data.slot];
         if (!s || !s.sys.isActive() || !a || !a.img || !a.img.active || a.hopping) return;
+        if (data.slot === COOP.me) { a.emoteHop = 0; dust(s, a.x, a.y, 7); return; }
         a.hopping = true;
         var sx = a.img.scaleX, sy = a.img.scaleY;
         s.tweens.add({ targets: a.img, scaleX: sx * 0.85, scaleY: sy * 1.22, duration: 130, yoyo: true, repeat: 1,

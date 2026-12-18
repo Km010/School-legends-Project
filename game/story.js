@@ -53,6 +53,7 @@ const STORY = {
     st.film = []; st.bars = st.vig = st.cam = null; st.slow = 1;
     if (typeof ZOOM !== "undefined") ZOOM.reset();
     if (st.music) SND.music(st.music);
+    if (scene.hint) scene.hint.setDepth(4500);
     UI.popKeys(scene, st.keys);
     if (st.onEnd) st.onEnd();
   },
@@ -74,6 +75,7 @@ const STORY = {
     if (s.music) { SND.music(s.music); return { tick: function () { return true; } }; }
     if (s.flash !== undefined) {
       var f = scene.add.rectangle(533, 300, 1100, 700, s.flash, 0.8).setScrollFactor(0).setDepth(8450);
+      f.__film = true;
       st.film.push(f);
       scene.tweens.add({ targets: f, alpha: 0, duration: s.ms || 220 });
       return { tick: function () { return true; } };
@@ -136,6 +138,7 @@ const STORY = {
       st.vig = scene.add.image(W / 2, H / 2, key).setDisplaySize(1070, 600).setScrollFactor(0).setDepth(8400).setAlpha(0);
       st.bars = [scene.add.rectangle(W / 2, -32, 1100, 64, 0x000000).setScrollFactor(0).setDepth(8500),
         scene.add.rectangle(W / 2, H + 32, 1100, 64, 0x000000).setScrollFactor(0).setDepth(8500)];
+      st.vig.__film = "vig"; st.bars[0].__film = st.bars[1].__film = true;
       st.film.push(st.vig, st.bars[0], st.bars[1]);
     }
     scene.tweens.add({ targets: st.bars[0], y: on ? 30 : -32, duration: 380, ease: "Sine.easeInOut" });
@@ -293,7 +296,7 @@ const STORY = {
       { mark: note, text: "!", color: "#6ec1ff", ms: 600 }, { cam: [note, first, note], z: 1.75, ms: 500 },
       { all: [
         { move: note, to: loop.concat([[end.x, end.y]]), speed: 265, act: "run", chatter: oob, every: 900 },
-        { move: first, to: come.slice(-1).concat(loop), speed: 248, act: "run", chatter: ["!!", "NOTE!!"], every: 1500 }
+        { move: first, to: [[P.x, P.y]].concat(loop.slice(0, -1), [[760, 405]]), speed: 248, act: "run", chatter: ["!!", "NOTE!!"], every: 1500 }
       ] },
       // the grab, in slow motion
       { cam: [first, note], z: 2.5, ms: 500 }, { slow: 0.35 },
@@ -337,7 +340,7 @@ const STORY = {
     if (st.on) {
       STORY.update(this, delta);
       if (st.on && st.hidden) st.hidden.forEach(function (a) { if (a.tag) a.tag.setVisible(false); });   // the walking code shows names again
-      if (st.on && !this.dlg) { this.setHint("ESC: SKIP"); this.bubble.setVisible(false); }
+      if (st.on && !this.dlg) { this.setHint("ESC: SKIP"); this.hint.setDepth(8600); this.bubble.setVisible(false); }   // above the film bars
     } else if (!COOP.on && this.keyStack.length === 1 && !this.leaving && this.player &&
                !STORY.seen(this.registry, "noteChase") && Math.hypot(this.player.x - STORY.NOTE.x, this.player.y - STORY.NOTE.y) < STORY.NOTE.near) {
       STORY.noteChase(this);
