@@ -201,7 +201,7 @@ const STORY = {
       a.img.setFlipX(a.fd.flip).setPosition(a.x, a.y + lift).setDepth(a.y);
       // runners lean the way they go and kick up dust; standing ones breathe
       var lean = a.act === "run" && a.lastX !== undefined ? Math.max(-7, Math.min(7, (a.x - a.lastX) * 2)) : 0;
-      a.img.setAngle(lean);
+      a.img.setAngle(lean + (a.tilt || 0));
       var breathe = moving ? 0 : Math.sin(a.t / 420) * 0.018;
       a.img.setScale(scene.cfg.scale * (1 - breathe), scene.cfg.scale * (1 + breathe));
       if (a.act === "run" && a.t - (a.dustAt || 0) > 90) {
@@ -336,12 +336,12 @@ const STORY = {
   MapScene.prototype.update = function (time, delta) {
     var r = oldUpdate.apply(this, arguments);
     var st = this.story;
-    if (!st || !this.note || !this.sys.isActive() || !this.note.img.active) return r;
+    if (!st || !this.sys.isActive()) return r;
     if (st.on) {
       STORY.update(this, delta);
       if (st.on && st.hidden) st.hidden.forEach(function (a) { if (a.tag) a.tag.setVisible(false); });   // the walking code shows names again
       if (st.on && !this.dlg) { this.setHint("ESC: SKIP"); this.hint.setDepth(8600); this.bubble.setVisible(false); }   // above the film bars
-    } else if (!COOP.on && this.keyStack.length === 1 && !this.leaving && this.player &&
+    } else if (this.note && this.note.img.active && !COOP.on && this.keyStack.length === 1 && !this.leaving && this.player &&
                !STORY.seen(this.registry, "noteChase") && Math.hypot(this.player.x - STORY.NOTE.x, this.player.y - STORY.NOTE.y) < STORY.NOTE.near) {
       STORY.noteChase(this);
     }

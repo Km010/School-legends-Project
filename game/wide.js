@@ -167,6 +167,16 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
       }
     },
 
+    momocha: function (g, x0, x1) {
+      band(g, x0, x1, 0, 132, 0xf8c9dc);
+      band(g, x0, x1, 132, 192, 0xf3b6cf);
+      band(g, x0, x1, 36, 72, 0xff6fae);
+      band(g, x0, x1, 186, 195, 0xd9b48a);
+      band(g, x0, x1, 195, 249, 0xfff3e6);
+      band(g, x0, x1, 249, 258, 0xc99a72);
+      for (var j = 0; j < 9; j++) band(g, x0, x1, 258 + j * 42, 300 + j * 42, j % 2 ? 0xf4e2cf : 0xeac9c9);
+    },
+
     garden: function (g, x0, x1, ox) {                        // Building 9 stands on grass
       band(g, x0, x1, 0, 600, 0xa9cf8e);
       band(g, x0, x1, 520, 560, 0xdad4c4);
@@ -276,6 +286,7 @@ const WIDE = { vw: 1066, ox: 0, MAX: 1600 };     // canvas width now, and where 
     if (k === "Bldg9") return "garden";
     if (k === "Toilet") return "toilet";
     if (k === "ShoeShop") return "shoeshop";
+    if (k === "Momocha") return "momocha";
     if (k === "Battle") return s.stageId ? "battle:" + s.stageId : null;
     return null;                                              // the campus draws its own
   }

@@ -115,6 +115,8 @@ const SND = {
       case "clank":  [0, 0.2].forEach(function (d) { T("square", 1567, 1500, d, 0.1, 0.1); T("triangle", 2637, 2590, d, 0.22, 0.12); N(d, 0.05, 0.25, "highpass", 4000); }); break;
       case "coin":   T("square", 988, 0, 0, 0.06, 0.1); T("square", 1319, 0, 0.06, 0.22, 0.1); break;
       case "swing":  N(0, 0.12, 0.18, "bandpass", 900, 3200); break;
+      case "gulp":   T("sine", 320, 130, 0, 0.11, 0.2); T("sine", 210, 420, 0.1, 0.07, 0.12); break;
+      case "pour":   N(0, 0.14, 0.07, "bandpass", 600, 1500); T("sine", 500 + Math.random() * 300, 900, 0, 0.05, 0.02); break;
       case "squeak": N(0, 0.09, 0.12, "bandpass", 1800, 3400); T("sine", 1300 + Math.random() * 500, 2100, 0.01, 0.07, 0.035); break;   // cloth on leather
       case "hit":    N(0, 0.1, 0.32, "lowpass", 2200, 300); T("square", 190, 70, 0, 0.12, 0.16); break;
       case "crit":   N(0, 0.2, 0.42, "lowpass", 5000, 300); T("square", 320, 60, 0, 0.22, 0.2); T("square", 1200, 500, 0.02, 0.1, 0.1); break;

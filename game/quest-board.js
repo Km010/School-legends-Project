@@ -24,6 +24,8 @@ const QUESTBOARD = {
                 steps: [["Read the Phanurangsi notice board", "read"]] },
     eco:      { head: "HELP WANTED!", pic: ["gd_potplant"], where: "(toilets and school garden)",
                 steps: [["Pick up the plant by the toilets", "sapling"], ["Dig soil in the school garden", "soil"], ["Plant it in the toilet", "planted"]] },
+    teas:     { head: "HELP WANTED!", pic: ["tea_cup2"], where: "(inside MOMOCHA)",
+                steps: [["Have four friends in your gang", "gang4"], ["Make four iced teas at the tea bar", "teas"]] },
     polish:   { head: "HELP WANTED!", pic: ["shop_shoe0"], where: "(Duke's Shoe Shop)",
                 steps: [["Polish all four shoes at the bench", "shined"]] }
   },
@@ -49,6 +51,8 @@ QUESTBOARD.notes = function (reg) {
     var st = q.jobs[job.id];
     var ready = QUESTS.ready(reg, job.id);
     var steps = s.steps.map(function (p) {
+      var friends = Math.min(TEA.CUPS, (reg.get("recruited") || []).length);
+      if (p[1] === "gang4") return { text: p[0], done: st === "done" || friends >= TEA.CUPS, count: st === "done" || friends >= TEA.CUPS ? "" : friends + "/" + TEA.CUPS };
       return { text: p[0], done: st === "done" || (st === "active" && (p[1] === "drink" ? !!reg.get("drink") : !!q[p[1]])) };
     });
     steps.push({ text: job.ready, done: st === "done" });
@@ -76,6 +80,7 @@ QUESTBOARD.mark = function (reg) {
 QUESTBOARD.paint = function (scene) {
   var tx = scene.textures;
   SHOP.boardPicture(scene);
+  TEA.boardPicture(scene);
   var pp = GARDEN.props.potplant;
   GARDEN.paint(scene, "gd_potplant", pp[0], pp[1], pp[2]);
   function make(key, w, h, draw) {

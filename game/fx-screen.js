@@ -213,7 +213,7 @@
     opener(LINEUP, "ask", first, 5300, 5310, MENU);
   }
   if (typeof MapScene !== "undefined") opener(MapScene.prototype, "openPause", itself, 6000, 6010, MENU);
-  if (typeof CampusScene !== "undefined") opener(CampusScene.prototype, "openShop", itself, 5100, 5110, MENU);
+  if (typeof MomochaScene !== "undefined") opener(MomochaScene.prototype, "openShop", itself, 5100, 5110, MENU);
   if (typeof BattleScene !== "undefined") {
     opener(BattleScene.prototype, "openPause", itself, 6000, 6010, MENU);
     opener(BattleScene.prototype, "showBill", itself, 500, 510, { dy: 16, ms: 240 });

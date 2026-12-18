@@ -836,7 +836,6 @@ class CampusScene extends MapScene {
     var self = this;
     var T = CAMPUS.worldTf();
     this.T = T;
-    this.shop = null;
     this.pieces = CAMPUS.drawWorld(this, T);
     this.halls = this.pieces.halls;                       // tables, stage, hoops, posts get in the way
     this.halls.forEach(function (hall) { Array.prototype.push.apply(self.solids, hall.solids); });
@@ -845,13 +844,13 @@ class CampusScene extends MapScene {
     this.roofs = this.halls.map(function (hall) { return CAMPUS.addRoof(self, hall, hall.name, self.pieces); });
 
     // solids + doors
-    var home = null, labDoor = null, shopDoor = null, historyDoor = null, toiletDoor = null, shoeDoor = null;
+    var home = null, labDoor = null, shopDoors = {}, historyDoor = null, toiletDoor = null, shoeDoor = null;
     D.campus.buildings.forEach(function (b) {
       if (!b.open) self.solids.push({ x: T.X(b.x), y: T.Y(b.y), w: b.w * T.fx, h: b.h * T.fy });
       var dx = T.X(b.door[0]), dy = T.Y(b.door[1]);
       if (b.home) home = { x: dx, y: dy };
       if (b.lab) labDoor = { x: dx, y: dy };
-      if (b.shop) shopDoor = { x: dx, y: dy };
+      if (b.shop) shopDoors[b.id] = { x: dx, y: dy };
       if (b.history) historyDoor = { x: dx, y: dy };
       if (b.toilet) toiletDoor = { x: dx, y: dy };
       if (b.shoes) shoeDoor = { x: dx, y: dy };
@@ -879,7 +878,7 @@ class CampusScene extends MapScene {
         x: dx, y: dy, tag: "b:" + b.id,
         name: b.home ? "ENTER BUILDING 2 - YOUR CLASS IS ON FLOOR 3"
             : b.lab ? "ENTER BUILDING 9 - MEP LAB (ROOM 921)"
-            : b.shop ? "BUY A DRINK AT MOMOCHA"
+            : b.shop ? "ENTER MOMOCHA"
             : b.history ? "ENTER PHANURANGSI - HISTORY (ROOM 625)"
             : b.toilet ? "ENTER THE TOILET"
             : b.shoes ? "ENTER DUKE'S SHOE SHOP"
@@ -894,7 +893,7 @@ class CampusScene extends MapScene {
     var sx = home.x, sy = home.y + 60;
     // coming out of Building 9: stand outside its door
     if (data && data.spawn === "lab") { sx = labDoor.x - 50; sy = labDoor.y + 20; }
-    else if (data && data.spawn === "shop") { sx = shopDoor.x - 20; sy = shopDoor.y + 20; }
+    else if (data && shopDoors[data.spawn]) { sx = shopDoors[data.spawn].x - 20; sy = shopDoors[data.spawn].y + 20; }
     else if (data && data.spawn === "history") { sx = historyDoor.x + 30; sy = historyDoor.y + 20; }
     else if (data && data.spawn === "toilet") { sx = toiletDoor.x; sy = toiletDoor.y + 6; }
     else if (data && data.spawn === "shoeshop") { sx = shoeDoor.x; sy = shoeDoor.y + 22; }
@@ -937,7 +936,7 @@ class CampusScene extends MapScene {
   moveMiniDot() {
     var m = this.mini, S = CAMPUS.worldTf(), p = this.player;
     m.you.setPosition(m.T.X((p.x - S.ox) / S.fx), m.T.Y(70 + (p.y - S.oy) / S.fy));
-    var show = !this.shop && !(typeof ZOOM !== "undefined" && ZOOM.z < 1);   // zoomed out you see the real map
+    var show = !(typeof ZOOM !== "undefined" && ZOOM.z < 1);   // zoomed out you see the real map
     m.objs.forEach(function (o) { o.setVisible(show); });
     this.moveMiniFriends(show, S);
   }
@@ -1023,7 +1022,7 @@ class CampusScene extends MapScene {
     } else if (b.shoes) {
       this.goScene("ShoeShop");
     } else if (b.shop) {
-      this.openShop();
+      this.goScene("Momocha", { from: b.id });
     } else {
       var self = this;
       this.openDialog([(b.note) || (b.name.toUpperCase() + " - " + D.campus.lockedText)], function () {
@@ -1032,89 +1031,5 @@ class CampusScene extends MapScene {
     }
   }
 
-  /* ---------------- Momocha, the bubble tea cafe ---------------- */
-  openShop() {
-    var self = this;
-    var M = D.momocha;
-    var withPeach = this.registry.get("recruited").indexOf("peach") !== -1;
-    SND.music("cafe");
-    var s = this.shop = { objs: [], menu: null, msg: null };
-    LINEUP.narrow(this, "shop", true);
-    var put = function (o, depth) { o.setDepth(depth || 5101).setScrollFactor(0); s.objs.push(o); return o; };
 
-    put(UI.panel(this, 60, 70, 680, 420, { border: 0xff9fc6, edge: 0xb82d6a }), 5100);
-    put(UI.text(this, 400, 100, "MOMOCHA  BOBA MILK TEA", 16, "#ff9fc6").setOrigin(0.5));
-    put(UI.text(this, 400, 134, withPeach ? M.greetPeach : M.greet, 8, "#ffffff").setOrigin(0.5));
-    s.note = put(UI.text(this, 400, 400, "", 8, "#9ec5ff", { wordWrap: { width: 620 }, align: "center", lineSpacing: 5 }).setOrigin(0.5, 0));
-    s.msg = put(UI.text(this, 400, 436, "", 9, "#7be08a").setOrigin(0.5));
-    put(UI.text(this, 400, 466, "UP / DOWN: CHOOSE   ENTER: BUY   ESC: LEAVE", 8, UI.DIM).setOrigin(0.5));
-
-    var items = M.drinks.map(function (d) { return { label: d.name }; }).concat([{ label: "Leave" }]);
-    M.drinks.forEach(function (d, i) {
-      put(UI.text(this, 650, 172 + i * 36, this.drinkPrice(d) + " G", 12, UI.GOLD).setOrigin(1, 0), 5102);
-    }, this);
-    var describe = function (i) {
-      s.note.setText(M.drinks[i] ? M.drinks[i].note : "Maybe later.");
-      s.msg.setText(self.carrying());
-    };
-    s.menu = new UI.Menu(this, 120, 172, items, {
-      size: 12, lineH: 36, depth: 5102, fixed: true,
-      onMove: describe,
-      onChoose: function (i) { self.buy(i); }
-    });
-    describe(0);
-
-    s.handler = function (k) {
-      if (k === "UP" || k === "W") s.menu.move(-1);
-      else if (k === "DOWN" || k === "S") s.menu.move(1);
-      else if (k === "ENTER" || k === "SPACE") s.menu.choose();
-      else if (k === "ESC" || k === "P") self.closeShop();
-    };
-    UI.pushKeys(this, s.handler);
-  }
-
-  // IMPOSSIBLE: Momocha charges more
-  drinkPrice(d) { return d.price * ((D.difficulty[SETTINGS.data.difficulty] || D.difficulty.normal).priceMult || 1); }
-
-  carrying() {
-    var kind = this.registry.get("drink");
-    if (!kind) return "";
-    return kind === "tea" ? "YOU ARE CARRYING: PEACH'S JASMINE TEA" : "YOU ARE CARRYING: MILK TEA (+" + D.momocha.hpBonus + " HP NEXT FIGHT)";
-  }
-
-  buy(i) {
-    var s = this.shop;
-    var d = D.momocha.drinks[i];
-    if (!d) { this.closeShop(); return; }
-    var gold = this.registry.get("gold");
-    if (this.registry.get("drink") === d.effect) {
-      SND.sfx("error");
-      s.msg.setColor("#ffd866").setText("YOU ALREADY HAVE ONE OF THOSE FOR THE NEXT FIGHT.");
-      return;
-    }
-    var price = this.drinkPrice(d);
-    if (gold < price) {
-      SND.sfx("error");
-      s.msg.setColor("#ff9b9b").setText("NOT ENOUGH GOLD.");
-      return;
-    }
-    this.registry.set("gold", gold - price);
-    this.registry.set("drink", d.effect);
-    SND.sfx("coin");
-    this.refreshHud();
-    this.save();
-    s.msg.setColor("#7be08a").setText("YOU BOUGHT " + d.name.toUpperCase() + "!");
-  }
-
-  closeShop() {
-    var s = this.shop;
-    if (!s) return;
-    UI.popKeys(this, s.handler);
-    SND.sfx("back");
-    SND.music("campus");
-    s.menu.destroy();
-    s.objs.forEach(function (o) { o.destroy(); });
-    this.shop = null;
-    LINEUP.narrow(this, "shop", false);
-  }
 }

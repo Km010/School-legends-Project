@@ -54,6 +54,7 @@ const QUESTS = {
     if (id === "patrol") return !!(q.dome && q.canteen);
     if (id === "eco") return !!q.planted;
     if (id === "polish") return !!q.shined;
+    if (id === "teas") return !!q.teas;
     return !!q.read;
   },
   readyJobs: function (reg) { return D.quests.filter(function (job) { return QUESTS.ready(reg, job.id); }); },
@@ -87,7 +88,7 @@ const QUESTS = {
     q.jobs[id] = "active";
     QUESTS.set(reg, { jobs: q.jobs, follow: id });            // a job you just took: the arrow leads to it
   },
-  FLAGS: { patrol: ["dome", "canteen"], homework: ["read"], eco: ["sapling", "soil", "planted"], polish: ["shined"] },     // what a job remembers while you do it
+  FLAGS: { patrol: ["dome", "canteen"], homework: ["read"], eco: ["sapling", "soil", "planted"], polish: ["shined"], teas: ["teas"] },     // what a job remembers while you do it
   drop: function (reg, id) {
     var q = QUESTS.state(reg);
     delete q.jobs[id];
@@ -105,7 +106,7 @@ const QUESTS = {
       x = (scene.player.x - scene.T.ox) / scene.T.fx;
       y = 70 + (scene.player.y - scene.T.oy) / scene.T.fy;
     } else {
-      var home = list.find(function (b) { return place.id === "bldg9" ? b.lab : (place.id === "bldg6" || place.id === "garden" ? b.history : (place.id === "toilet" ? b.toilet : (place.id === "shoeshop" ? b.shoes : b.home))); });
+      var home = list.find(function (b) { if (place.id === "momocha") return b.id === place.door; return place.id === "bldg9" ? b.lab : (place.id === "bldg6" || place.id === "garden" ? b.history : (place.id === "toilet" ? b.toilet : (place.id === "shoeshop" ? b.shoes : b.home))); });
       x = home.door[0]; y = home.door[1];
     }
     var far = function (b) { return Math.hypot(b.door[0] - x, b.door[1] - y) - (b.id === QUESTS.shop ? 12 : 0); };     // 12: no flicker half way
@@ -121,10 +122,11 @@ const QUESTS = {
     if (id === "nette") return { b: "bldg9", floor: 2, tag: "room:1" };
     if (id === "supinij") return { b: "phanu", floor: 2, tag: "room:5" };
     if (id === "kongpandin") return { b: "building2", floor: D.building2.english.floor, tag: "room:" + D.building2.english.room };
-    if (id === "drink") return { b: QUESTS.nearestShop(reg, scene) };
+    if (id === "drink") return { b: QUESTS.nearestShop(reg, scene), tag: "counter" };
     if (id === "patrol") return { b: QUESTS.state(reg).dome ? "canteen" : "dome" };
     if (id === "homework") return { b: "phanu", floor: 1, tag: "notice" };
     if (id === "polish") return { b: "shoeshop", tag: "bench" };
+    if (id === "teas") return { b: QUESTS.nearestShop(reg, scene), tag: "teabar" };
     if (id === "eco") {                        // b = where the arrow leads, map = the building the star goes on
       var f = QUESTS.state(reg);
       if (!f.sapling) return { b: "pot", map: "toilet" };
@@ -148,6 +150,7 @@ const QUESTS = {
     if (here === "toilet") return t.b === "toilet" ? t.tag : "leave";
     if (here === "garden") return t.b === "garden" ? t.tag : "leave";
     if (here === "shoeshop") return t.b === "shoeshop" ? t.tag : "leave";
+    if (here === "momocha") return /^momocha/.test(t.b) ? t.tag : "leave";      // both doors lead to the same room
     if (here === "room") return "leave";
     var inside = { corridor: "building2", bldg9: "bldg9", bldg6: "phanu" }[here];
     if (inside !== t.b) return "down";

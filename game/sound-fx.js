@@ -548,7 +548,7 @@
     var p = cfg.place;
     if (p.id === "classroom" || p.id === "room") return "class";
     if (p.id === "toilet") return "toilet";
-    if (p.id === "shoeshop") return "class";
+    if (p.id === "shoeshop" || p.id === "momocha") return "class";
     if (p.id === "campus" || p.id === "garden") return "outdoor";
     return p.id === "bldg9" && p.floor === 1 ? "under" : "hall";
   });

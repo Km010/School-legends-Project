@@ -7,6 +7,10 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.8.0
+- Momocha now has an inside: both Momocha shops open onto a cafe room, and drinks are bought at its counter.
+- New side quest "Four Iced Teas" from BIG BOSS: with four friends in your gang, make four glasses at the tea bar (ice, pour, stir, lemon), then the gang orders and drinks them together at the long table. Reward: 40 gold and a Lunch Box.
+
 ## 3.7.1
 - Shoe Shine: the fourth shoe counts as soon as it shines. Quest board seals stay on their own note.
 

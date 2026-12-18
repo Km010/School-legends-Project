@@ -823,8 +823,16 @@ window.GAME_DATA = {
       reward: { gold: 30, items: { candy: 1 } },
       ask: ["Sugus: Duke's Shoe Shop has four dusty shoes. A shop on my turf must shine.", "Sugus: Go inside, find the bench, and polish all four."],
       wait: "Sugus: I see no shine. Four shoes. The bench in the shoe shop.",
-      done: ["Sugus: I can see my face in that shoe. A very handsome face.", "Reward: 30 gold and a Fruit Candy."] }
+      done: ["Sugus: I can see my face in that shoe. A very handsome face.", "Reward: 30 gold and a Fruit Candy."] },
+    { id: "teas", name: "Four Iced Teas", goal: "Make four iced teas inside Momocha", ready: "Tell BIG BOSS about the iced teas",
+      reward: { gold: 40, items: { lunch: 1 } },
+      ask: ["Sugus: Momocha has a rule. Nobody answers anything until a drink is ordered.", "Sugus: Take four friends inside. Make four iced teas. Yourselves."],
+      wait: "Sugus: Four friends. Four iced teas. The tea bar inside Momocha.",
+      done: ["Sugus: Four iced teas, all at the same time. I did not know tea could look that cool.", "Reward: 40 gold and a Lunch Box."] }
   ],
+
+  // ---- The words of the "Four Iced Teas" scene (the one you lead says the order). Edit them here. ----
+  icedTea: { order: "Iced teas. Four of them." },
 
   // ---- Momocha, the bubble tea cafe (Peach's favourite place). Edit the menu here. ----
   //  effect "tea" = Peach gets one extra Jasmine Tea in the next fight he joins
