@@ -7,6 +7,13 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 2.0.0
+- ONLINE CO-OP: the fight with Teacher Nette is now REAL TIME (new `arena-data.js`, `scene-arena.js`, `arena-sim.js`). Everybody walks freely (arrows / WASD / phone stick) and uses their friend's skills with COOLDOWNS (keys 1-6, SPACE for the plain attack, or tap the buttons). Nette walks and uses her skills too: red circles and lines show where she will hit, and you have a moment to run. The host runs the fight; guests send their position and skill presses.
+- Every friend you can pick has a skill list in `arena-data.js`. Skills that were turn-based tricks got a simple real-time version (Dog Shocker is a turret, LEK taunts Nette, Ping Pong flies through her, Bodyguard covers friends standing near Manggon...).
+- The number of players changes the boss on every difficulty: more players = a tougher, faster boss; fewer = easier. This also applies to the other (still turn-based) bosses in a room.
+- In a room nobody follows you, nobody can be recruited, and a friend that a player chose is not on the map.
+- The single player game is unchanged (still turn-based).
+
 ## 1.4.0
 - Kongpandin is much stronger: about 40% more health, harder hits, and even a perfect lift lets a little damage through on NORMAL, HARD and IMPOSSIBLE (`chip`).
 - He drinks a PROTEIN SHAKE to heal when he is hurt (1-3 times a fight). At half health (BEAST MODE) the exercises get harder, he makes a SECOND SET on another friend, and he can SQUAT SLAM everyone within 2 squares.

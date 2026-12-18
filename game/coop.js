@@ -140,6 +140,9 @@ COOP.emit = function (name, data) {
     } else if (msg.k === "pog") {
       var rtt = Math.max(1, Math.round(performance.now() - msg.t));
       p.ping = p.ping == null ? rtt : Math.round(p.ping * 0.6 + rtt * 0.4);
+    } else if (msg.k === "ap" || msg.k === "as") {                        // a guest's position / skill in the real-time fight
+      msg.s = p.slot;
+      if (COOP.arena && COOP.arena.hostMsg) safe(function () { COOP.arena.hostMsg(msg); });
     } else if (msg.k === "pos" || msg.k === "act" || msg.k === "sum" || msg.k === "emo" || msg.k === "mini") {
       msg.s = p.slot;
       if (msg.k === "mini") { if (p.hero === msg.h) miniSettle(msg.n, msg.v); return; }        // the host tells everybody (miniSettle)
@@ -200,6 +203,8 @@ COOP.emit = function (name, data) {
     if (msg.k === "start") begin(msg);
     else if (msg.k === "pos") peerPos(msg);
     else if (msg.k === "bstart") safe(function () { enterBattle(activeScene(), msg); });
+    else if (msg.k === "astart") safe(function () { enterArena(activeScene(), msg); });
+    else if (msg.k === "asn") { if (COOP.arena) safe(function () { COOP.arena.guestMsg(msg); }); }
     else if (msg.k === "act") { COOP.inq.push(msg); safe(drain); }
     else if (msg.k === "minir") safe(function () { miniGot(msg.n, msg.v); });
     else if (msg.k === "tout") safe(function () { onTout(msg); });
@@ -563,10 +568,25 @@ COOP.emit = function (name, data) {
 
   // the host starts the fight on every screen
   function hostBattle(scene, data) {
+    if (!data || !data.boss || data.boss === "nette") return hostArena(scene);       // Nette is fought in real time (scene-arena.js)
     var party = COOP.players.map(function (p) { return p.hero; });
     var msg = { k: "bstart", data: JSON.parse(JSON.stringify(data || {})), party: party, seed: (Math.random() * 4294967296) >>> 0 };
     COOP.link.all(msg);
     enterBattle(scene, msg);
+  }
+
+  // the real-time fight with Teacher Nette: the host says go, everybody opens the arena
+  function hostArena(scene) {
+    var msg = { k: "astart", players: COOP.players.map(function (p) { return { slot: p.slot, name: p.name, hero: p.hero, away: !!p.away }; }) };
+    COOP.link.all(msg);
+    enterArena(scene, msg);
+  }
+  function enterArena(scene, msg) {
+    if (!scene || scene.scene.key === "Battle" || scene.scene.key === "Arena" || COOP.inBattle) return;
+    COOP.inBattle = true; COOP.saved = null;
+    clearGhosts();
+    if (typeof PHONE !== "undefined" && PHONE.el) safe(function () { PHONE.close(); });
+    goOrig(scene, "Arena", { players: msg.players });
   }
 
   function mineTurn(hero) { var p = playerOfHero(hero); return !!p && p.slot === COOP.me; }
@@ -881,6 +901,36 @@ COOP.emit = function (name, data) {
     if (typeof LOOT !== "undefined") {
       var oItems = LOOT.items;
       LOOT.items = function () { return COOP.inBattle ? [] : oItems.apply(this, arguments); };
+    }
+
+    // 4. how many friends are in the room changes the turn-based bosses too: more friends = a tougher boss (arena-data.js)
+    var oLevel = B.level;
+    B.level = function () {
+      var d = oLevel.apply(this, arguments);
+      if (!COOP.inBattle || !COOP.on || typeof ARENA === "undefined") return d;
+      var n = COOP.players.filter(function (p) { return p.hero && !p.away; }).length, i = ARENA.count(n), o = Object.assign({}, d);
+      ["bossHp", "historyHp", "gangHp", "gymHp"].forEach(function (k) { if (typeof o[k] === "number") o[k] = Math.round(o[k] * ARENA.turnBased.hp[i]); });
+      if (typeof o.power === "number") o.power = o.power * ARENA.turnBased.power[i];
+      return o;
+    };
+
+    // 5. in a room nobody follows you and nobody can be recruited: every friend is a player. A friend that a player chose is not on the map.
+    if (typeof MapScene !== "undefined") {
+      var oTalk = MapScene.prototype.talkRecruit;
+      MapScene.prototype.talkRecruit = function (id) {
+        if (COOP.on) { this.toast(T("EVERY FRIEND IS A PLAYER IN A ROOM.")); return; }
+        return oTalk.apply(this, arguments);
+      };
+      var oGang = MapScene.prototype.syncGang;
+      MapScene.prototype.syncGang = function () {
+        var r = oGang.apply(this, arguments), self = this;
+        if (COOP.on) {
+          COOP.players.forEach(function (p) { var h = p.hero && self.homes && self.homes[p.hero]; if (h && h.shown) self.hideHome(h); });
+          (this.followers || []).forEach(function (f) { f.a.img.destroy(); f.a.shadow.destroy(); f.a.tag.destroy(); });
+          this.followers = [];
+        }
+        return r;
+      };
     }
 
     // an invite link opens the lobby on the JOIN page
