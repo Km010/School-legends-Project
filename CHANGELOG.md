@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 2.0.1
+- Arena: SPACE (the plain attack) no longer skips the VICTORY / DEFEATED screen. The number of players that scales a turn-based boss in a room is now sent once by the host, so every screen agrees even if somebody drops.
+
 ## 2.0.0
 - ONLINE CO-OP: the fight with Teacher Nette is now REAL TIME (new `arena-data.js`, `scene-arena.js`, `arena-sim.js`). Everybody walks freely (arrows / WASD / phone stick) and uses their friend's skills with COOLDOWNS (keys 1-6, SPACE for the plain attack, or tap the buttons). Nette walks and uses her skills too: red circles and lines show where she will hit, and you have a moment to run. The host runs the fight; guests send their position and skill presses.
 - Every friend you can pick has a skill list in `arena-data.js`. Skills that were turn-based tricks got a simple real-time version (Dog Shocker is a turret, LEK taunts Nette, Ping Pong flies through her, Bodyguard covers friends standing near Manggon...).

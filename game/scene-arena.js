@@ -51,7 +51,7 @@ class ArenaScene extends Phaser.Scene {
       self.input.keyboard.on("keydown-" + name, function (ev) { if (!(ev && ev.repeat)) self.press(i); });
     });
     UI.pushKeys(this, function (k) {
-      if (self.ended) { if (k === "ENTER" || k === "SPACE") self.leave(); return; }
+      if (self.ended) { if (self.endReady && (k === "ENTER" || k === "SPACE")) self.leave(); return; }
       if (k === "SPACE") self.press(0);
     });
     this.input.on("pointerdown", function () { if (self.ended && self.endReady) self.leave(); });

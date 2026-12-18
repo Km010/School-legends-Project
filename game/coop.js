@@ -550,7 +550,7 @@ COOP.emit = function (name, data) {
   /* ================================================================ fights */
   function enterBattle(scene, msg) {
     if (!scene || scene.scene.key === "Battle" || COOP.inBattle) return;
-    COOP.inBattle = true; COOP.rngCount = 0;
+    COOP.inBattle = true; COOP.rngCount = 0; COOP.battleN = msg.n || msg.party.length;      // everybody uses the same number (the boss is scaled by it)
     COOP.rng = mulberry(msg.seed);
     COOP.battleParty = msg.party; COOP.inq = []; COOP.waitHero = null; COOP.turnNo = 0; COOP.sums = {}; COOP.turn = null; COOP.timedOut = {};
     minis = {}; miniNow = null;
@@ -570,7 +570,7 @@ COOP.emit = function (name, data) {
   function hostBattle(scene, data) {
     if (!data || !data.boss || data.boss === "nette") return hostArena(scene);       // Nette is fought in real time (scene-arena.js)
     var party = COOP.players.map(function (p) { return p.hero; });
-    var msg = { k: "bstart", data: JSON.parse(JSON.stringify(data || {})), party: party, seed: (Math.random() * 4294967296) >>> 0 };
+    var msg = { k: "bstart", data: JSON.parse(JSON.stringify(data || {})), party: party, seed: (Math.random() * 4294967296) >>> 0, n: COOP.players.filter(function (p) { return p.hero && !p.away; }).length };
     COOP.link.all(msg);
     enterBattle(scene, msg);
   }
@@ -908,7 +908,7 @@ COOP.emit = function (name, data) {
     B.level = function () {
       var d = oLevel.apply(this, arguments);
       if (!COOP.inBattle || !COOP.on || typeof ARENA === "undefined") return d;
-      var n = COOP.players.filter(function (p) { return p.hero && !p.away; }).length, i = ARENA.count(n), o = Object.assign({}, d);
+      var i = ARENA.count(COOP.battleN || 1), o = Object.assign({}, d);
       ["bossHp", "historyHp", "gangHp", "gymHp"].forEach(function (k) { if (typeof o[k] === "number") o[k] = Math.round(o[k] * ARENA.turnBased.hp[i]); });
       if (typeof o.power === "number") o.power = o.power * ARENA.turnBased.power[i];
       return o;
