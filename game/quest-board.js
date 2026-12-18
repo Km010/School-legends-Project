@@ -1,4 +1,5 @@
-// quest-board.js - the QUEST BOARD: a wooden board full of pinned notes, like in an old role-playing game.
+// quest-board.js - the QUEST BOARD: a wooden board of pinned notes, like in an old role-playing game,
+// sorted into three tabs: STORY, SIDE JOBS and DONE.
 //   QUESTBOARD.open(scene)                    take jobs, hand them in, ask about a quest. Only BIG BOSS opens it (QUESTS.talk)
 //   QUESTBOARD.banner(scene, title, text)     the ribbon "QUEST ACCEPTED" / "QUEST COMPLETE"
 // The rules (what is done, what the arrow follows, rewards) are in quests.js; the jobs themselves are in data.js.
@@ -29,7 +30,36 @@ const QUESTBOARD = {
     polish:   { head: "HELP WANTED!", pic: ["shop_shoe0"], where: "(Duke's Shoe Shop)",
                 steps: [["Polish all four shoes at the bench", "shined"]] }
   },
-  RANKS: [[10, "SCHOOL LEGEND"], [6, "HERO"], [3, "HELPER"], [0, "ROOKIE"]]
+  RANKS: [[10, "SCHOOL LEGEND"], [6, "HERO"], [3, "HELPER"], [0, "ROOKIE"]],
+  TABS: [["story", "STORY", "ALL DONE. BIG BOSS IS PROUD OF YOU."],
+         ["jobs",  "SIDE JOBS", "ALL OF BIG BOSS'S JOBS ARE DONE."],
+         ["done",  "DONE", "NOTHING HERE YET."]],
+  ROWS: 6                  // notes on one page
+};
+
+// which tab a note belongs to
+QUESTBOARD.tabOf = function (n) { return n.state === "done" ? "done" : (n.kind === "job" ? "jobs" : "story"); };
+
+// the notes of one tab, in the order they are listed: the story in its own order, jobs by what needs you first
+QUESTBOARD.list = function (notes, tab, followId) {
+  var list = notes.filter(function (n) { return QUESTBOARD.tabOf(n) === tab; });
+  if (tab !== "jobs") return list;
+  var rank = function (n) { return n.state === "ready" ? 0 : (n.state === "active" ? (n.id === followId ? 1 : 2) : (n.state === "open" ? 3 : 4)); };
+  return list.map(function (n, i) { return [rank(n), i, n]; })
+    .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
+    .map(function (a) { return a[2]; });
+};
+
+// the line under a note's name: what to do next, or where
+QUESTBOARD.next = function (n) {
+  var todo = n.steps.find(function (s) { return !s.done; });
+  var say = function (s) { return LANG.tr(s.text) + (s.count ? "  " + s.count : ""); };
+  if (n.state === "locked") {
+    if (n.kind === "gift") return say(n.steps[0]);
+    return LANG.tr(n.kind === "job" ? "TALK TO BIG BOSS FIRST." : "GET YOUR REWARD FROM BIG BOSS FIRST.");
+  }
+  if (n.kind !== "main" && todo && n.state !== "open") return say(todo);
+  return LANG.tr(n.where) + (n.state !== "done" && n.steps[0].count ? "  " + n.steps[0].count : "");
 };
 
 // every note on the board, top row first: { id, kind: "main" | "job" | "gift", state, ... }
@@ -51,8 +81,11 @@ QUESTBOARD.notes = function (reg) {
     var st = q.jobs[job.id];
     var ready = QUESTS.ready(reg, job.id);
     var steps = s.steps.map(function (p) {
-      var friends = Math.min(TEA.CUPS, (reg.get("recruited") || []).length);
-      if (p[1] === "gang4") return { text: p[0], done: st === "done" || friends >= TEA.CUPS, count: st === "done" || friends >= TEA.CUPS ? "" : friends + "/" + TEA.CUPS };
+      var friends = TEA.friends(reg);
+      if (p[1] === "gang4") {                              // once the teas are made, who is still with you does not matter
+        var there = st === "done" || !!q.teas || friends >= TEA.CUPS;
+        return { text: p[0], done: there, count: there ? "" : friends + "/" + TEA.CUPS };
+      }
       return { text: p[0], done: st === "done" || (st === "active" && (p[1] === "drink" ? !!reg.get("drink") : !!q[p[1]])) };
     });
     steps.push({ text: job.ready, done: st === "done" });
@@ -177,7 +210,19 @@ QUESTBOARD.paint = function (scene) {
       }
     });
   }
-  paper("qb_note_a", 43, 64); paper("qb_note_b", 41, 62); paper("qb_big", 184, 162, true);
+  paper("qb_note_b", 41, 62); paper("qb_big", 184, 162, true);
+
+  // a strip of the same paper for the list: only the two ends are torn, so the words stay clean
+  make("qb_row", 200, 19, function (r, rand, c) {
+    var i, n;
+    r("#ecd6a4", 0, 0, 200, 19);
+    for (i = 0; i < 120; i++) r(rand() < 0.5 ? "#e4cb94" : "#f2dfb2", 2 + rand() * 192, 2 + rand() * 14, 1 + rand() * 4, 1);
+    r("#f8eac4", 1, 1, 198, 1); r("#cfae72", 1, 16, 198, 2); r("#9c7740", 0, 0, 200, 1); r("#9c7740", 0, 18, 200, 1);
+    for (i = 0; i < 19; i++) {
+      n = rand() < 0.3 ? 2 : (rand() < 0.5 ? 1 : 0); c.clearRect(0, i, n, 1); r("#9c7740", n, i, 1, 1);
+      n = rand() < 0.3 ? 2 : (rand() < 0.5 ? 1 : 0); c.clearRect(200 - n, i, n, 1); r("#9c7740", 199 - n, i, 1, 1);
+    }
+  });
 
   make("qb_pin", 5, 6, function (r) {
     r("rgba(0,0,0,0.3)", 2, 4, 3, 2); r("#20222a", 0, 0, 5, 5); r("#b9c0cc", 1, 1, 3, 3); r("#ffffff", 1, 1, 1, 1); r("#767d8a", 3, 3, 1, 1);
@@ -231,8 +276,9 @@ QUESTBOARD.open = function (scene) {
   var reg = scene.registry;
   var INK = "#3a2412", RED = "#8a2c22", FADED = "#7d6238";
   var notes = QUESTBOARD.notes(reg);
-  var objs = [], page = [], cards = [], sel = 0, open = null, btns = [], btn = 0, busy = false, msg = null, sure = null;
-  var tapped = -1;                                         // touch: the note that was tapped once (the second tap opens it)
+  var objs = [], page = [], rows = [], open = null, btns = [], btn = 0, busy = false, msg = null, sure = null;
+  var tab = "story", sel = null;                           // the tab shown, and the id of the note you point at
+  var tapped = null;                                       // touch: the note that was tapped once (the second tap opens it)
   QUESTBOARD.paint(scene);
   QUESTBOARD.noBanner(scene);                              // the ribbon would cover the notes
 
@@ -272,57 +318,118 @@ QUESTBOARD.open = function (scene) {
   function followed(n) { return QUESTS.followId(reg) === n.id; }
 
   /* ---- the board ---- */
-  function card(n, i) {
-    var top = i < 5, w = top ? 129 : 123, h = top ? 192 : 186;
-    var step = Math.min(129, 645 / Math.max(1, notes.length - 6));     // 6 fit side by side, more close up
-    var x = top ? 110 + i * 145 : 78 + (i - 5) * step, y = top ? [92, 84, 95, 86, 93][i] : [306, 313, 304, 311, 305, 312][(i - 5) % 6];
-    var d = 5303, left = x - w / 2, from = objs.length;
-    var locked = n.state === "locked", paper = top ? "qb_note_a" : "qb_note_b";
-    var c = { n: n, x: x, up: false };
-    put(objs, scene.add.image(x + 5, y + 6, paper).setOrigin(0.5, 0).setScale(3).setFlipX(i % 2 === 1).setTint(0).setAlpha(0.35), d);
-    var sheet = put(objs, scene.add.image(x, y, paper).setOrigin(0.5, 0).setScale(3).setFlipX(i % 2 === 1), d);
-    if (n.state === "done") sheet.setTint(0xd6cdb8);
-    text(objs, d + 1, x, y + (top ? 24 : 22), n.head, 8, locked ? FADED : RED, { wordWrap: { width: w - 18 }, align: "center", lineSpacing: 2 }).setOrigin(0.5, 0);
-    put(objs, scene.add.rectangle(x, y + (top ? 82 : 76), 62, 56, locked ? 0xc9b283 : 0xdcc592).setStrokeStyle(3, locked ? 0xa9824a : 0x6b4a2b), d + 1);
-    pictures(objs, d + 2, n.pic, x, y + (top ? 82 : 76), 48, locked);
-    text(objs, d + 1, x, y + (top ? 117 : 111), locked && n.kind === "job" ? "???" : n.title, 7, locked ? FADED : INK,
-      { wordWrap: { width: w - 18 }, align: "center", lineSpacing: 3 }).setOrigin(0.5, 0);
-    put(objs, scene.add.image(x, y + 8, "qb_pin").setScale(3).setFlipX(i % 2 === 0), d + 3);
+  function shown() { return QUESTBOARD.list(notes, tab, QUESTS.followId(reg)); }
+
+  // one note: a strip of pinned paper with its picture, its name, what to do next and how far it is
+  function row(n, slot) {
+    var x = 36, y = 132 + slot * 62, d = 5303, from = objs.length;
+    var locked = n.state === "locked", done = n.state === "done";
+    put(objs, scene.add.image(x + 4, y + 4, "qb_row").setOrigin(0).setScale(3).setFlipX(slot % 2 === 1).setTint(0).setAlpha(0.35), d);
+    var sheet = put(objs, scene.add.image(x, y, "qb_row").setOrigin(0).setScale(3).setFlipX(slot % 2 === 1), d);
+    if (done) sheet.setTint(0xd6cdb8);
+    put(objs, scene.add.rectangle(x + 46, y + 28, 46, 44, locked ? 0xc9b283 : 0xdcc592).setStrokeStyle(2, locked ? 0xa9824a : 0x6b4a2b), d + 1);
+    pictures(objs, d + 2, n.pic, x + 46, y + 28, 40, locked);
+    put(objs, scene.add.image(x + 13, y + 9, "qb_pin").setScale(2), d + 3);
+    text(objs, d + 1, x + 82, y + (LANG.th ? 7 : 13), locked && n.kind === "job" ? "???" : n.title, 10, locked ? FADED : INK);
+    text(objs, d + 1, x + 82, y + (LANG.th ? 30 : 34), "> " + QUESTBOARD.next(n), 8, n.state === "ready" ? "#2f7a3a" : (locked || done ? FADED : INK), { raw: true });
 
     var label = null;
-    if (n.state === "done") stamp(objs, d + 4, x, y + 92, "DONE", "#2f7a3a", 11);
+    if (done) stamp(objs, d + 4, x + 536, y + 28, "DONE", "#2f7a3a", 10);
     else if (n.state === "ready") label = ["READY!", "#ffffff", "#2f7a3a"];
     else if (n.state === "open") label = ["NEW!", "#3a2412", "#ffd866"];
     else if (locked) label = ["LOCKED", "#f4e9c8", "#6b4f3a"];
     else if (n.kind === "job") label = ["IN PROGRESS", "#ffffff", "#3a6ea5"];
     if (label) {
-      var t = text(objs, d + 4, x, y + h - 20, label[0], 8, label[1], { backgroundColor: label[2], padding: { x: 5, y: 3 } }).setOrigin(0.5);
+      var t = text(objs, d + 4, x + 584, y + 17, label[0], 8, label[1], { backgroundColor: label[2], padding: { x: 5, y: 3 } }).setOrigin(1, 0.5);
       if (n.state === "open" || n.state === "ready") scene.tweens.add({ targets: t, alpha: 0.55, duration: 520, yoyo: true, repeat: -1 });
     }
-    if (n.kind !== "job" && !label) put(objs, scene.add.image(x + (top ? 0 : Math.min(52, step / 2 - 14)), y + h - 18, n.state === "done" ? "qb_wax_ok" : "qb_wax").setScale(2), d + 3);
-    if (followed(n) && n.state !== "done") put(objs, scene.add.image(left + 15, y + 16, "star").setScale(1.8), d + 4);
-    c.edge = put(objs, scene.add.rectangle(x, y + h / 2, w + 6, h + 4).setStrokeStyle(4, 0xffd866), d + 4).setVisible(false);
+    if (n.kind !== "job" && !label && !done) put(objs, scene.add.image(x + 562, y + 28, "qb_wax").setScale(2), d + 3);
+    if (followed(n) && !done) put(objs, scene.add.image(x + 68, y + 11, "star").setScale(1.6), d + 4);
+    var c = { id: n.id, up: false };
+    c.edge = put(objs, scene.add.rectangle(x + 300, y + 28, 604, 60).setStrokeStyle(4, 0xffd866), d + 4).setVisible(false);
     c.objs = objs.slice(from);
-    hit(objs, d + 5, left, y, w, h, function () { if (!open && !busy && !TOUCH.on) choose(i, true); }, function () {
+    hit(objs, d + 5, x, y - 2, 600, 62, function () { if (!open && !busy && !TOUCH.on) choose(n.id, true); }, function () {
       if (open || busy) return;
-      if (TOUCH.on && (tapped !== i || sel !== i)) { tapped = i; choose(i); } else { choose(i, true); show(); }
+      if (TOUCH.on && (tapped !== n.id || sel !== n.id)) { tapped = n.id; choose(n.id); } else { choose(n.id, true); show(); }
     });
     return c;
   }
 
-  function choose(i, quiet) {
-    cards.forEach(function (c, j) {                          // the note you point at lifts off the board
-      if (c.up === (j === i)) return;
-      c.up = j === i;
+  function choose(id, quiet) {
+    rows.forEach(function (c) {                             // the note you point at slides out a little
+      if (c.up === (c.id === id)) return;
+      c.up = c.id === id;
       c.edge.setVisible(c.up);
-      c.objs.forEach(function (o) { o.y += c.up ? -6 : 6; });
+      c.objs.forEach(function (o) { o.x += c.up ? 6 : -6; });
     });
-    if (sel !== i || !quiet) msg.setText(hint());
-    sel = i;
+    if (sel !== id || !quiet) msg.setText(hint());
+    sel = id;
     if (!quiet) SND.sfx("move");
   }
   function hint() {
-    return TOUCH.on ? "TAP A NOTE TWICE TO READ IT.   B: CLOSE" : "ARROWS: CHOOSE A NOTE   ENTER: READ   ESC: CLOSE";
+    return TOUCH.on ? "TAP A NOTE TWICE TO READ IT.   B: CLOSE" : "UP / DOWN: NOTE   LEFT / RIGHT: TAB   ENTER: READ   ESC: CLOSE";
+  }
+  function turnTo(next) {                                   // another tab, from its first note
+    if (next === tab) return;
+    tab = next; sel = null; tapped = null;
+    SND.sfx("move");
+    board();
+  }
+  function step(by) {                                       // up and down the list, turning pages as you go
+    var list = shown();
+    if (!list.length) return;
+    var i = list.findIndex(function (n) { return n.id === sel; });
+    var j = (i + by + list.length) % list.length;
+    if (Math.floor(i / QUESTBOARD.ROWS) === Math.floor(j / QUESTBOARD.ROWS)) return choose(list[j].id);
+    sel = list[j].id;
+    SND.sfx("move");
+    board();
+  }
+
+  // a plank of the same wood as the buttons; lit = the tab you are on
+  function plank(x, y, w, h, lit) {
+    var g = put(objs, scene.add.graphics(), 5303);
+    g.fillStyle(lit ? 0xffd866 : 0x24130c, 1); g.fillRect(x, y, w, h);
+    g.fillStyle(lit ? 0xecd6a4 : 0x6f4023, 1); g.fillRect(x + 3, y + 3, w - 6, h - 6);
+    g.fillStyle(lit ? 0xf8eac4 : 0x8a5530, 1); g.fillRect(x + 3, y + 3, w - 6, 3);
+  }
+  function tabs() {
+    QUESTBOARD.TABS.forEach(function (t, i) {
+      var x = 80 + i * 190, lit = t[0] === tab;
+      var mine = notes.filter(function (n) { return QUESTBOARD.tabOf(n) === t[0]; });
+      plank(x, 84, 180, 40, lit);
+      text(objs, 5304, x + 90, 104, LANG.tr(t[1]) + "  " + mine.length, 9, lit ? "#3a2412" : "#f4e9c8", { raw: true }).setOrigin(0.5);
+      var mark = mine.some(function (n) { return n.state === "ready"; }) ? "?" : (mine.some(function (n) { return n.state === "open"; }) ? "!" : "");
+      if (mark) text(objs, 5306, x + 172, 86, mark, 16, UI.GOLD, { raw: true, stroke: "#3a2412", strokeThickness: 6 }).setOrigin(0.5);
+      hit(objs, 5307, x, 80, 180, 48, function () {}, function () { if (!open && !busy) turnTo(t[0]); });
+    });
+  }
+  function pager(pageNo, pages, list) {
+    if (pages < 2) return;
+    [["<", 246, -1], [">", 426, 1]].forEach(function (a) {
+      var to = pageNo + a[2], can = to >= 0 && to < pages;
+      plank(a[1] - 32, 503, 64, 30, false);
+      text(objs, 5304, a[1], 518, a[0], 10, "#f4e9c8", { raw: true }).setOrigin(0.5).setAlpha(can ? 1 : 0.35);
+      hit(objs, 5307, a[1] - 36, 500, 72, 36, function () {}, function () {
+        if (open || busy || !can) return;
+        sel = list[to * QUESTBOARD.ROWS].id;
+        SND.sfx("move");
+        board();
+      });
+    });
+    text(objs, 5304, 336, 518, (pageNo + 1) + " / " + pages, 9, "#ffffff", { raw: true, stroke: "#1a0e08", strokeThickness: 4 }).setOrigin(0.5);
+  }
+  // how many seals you have, and your rank: a note of its own on the right
+  function rankNote() {
+    var got = notes.filter(function (n) { return n.state === "done"; }).length;
+    var rank = QUESTBOARD.RANKS.find(function (r) { return got >= r[0]; })[1];
+    put(objs, scene.add.image(719, 138, "qb_note_b").setOrigin(0.5, 0).setScale(3).setTint(0).setAlpha(0.35), 5303);
+    put(objs, scene.add.image(714, 132, "qb_note_b").setOrigin(0.5, 0).setScale(3), 5303);
+    put(objs, scene.add.image(714, 140, "qb_pin").setScale(3), 5305);
+    text(objs, 5304, 714, 164, "RANK", 8, RED).setOrigin(0.5);
+    text(objs, 5304, 714, 180, rank, 10, INK, { align: "center", wordWrap: { width: 100 }, lineSpacing: 4 }).setOrigin(0.5, 0);
+    put(objs, scene.add.image(714, 250, "qb_wax_ok").setScale(3), 5304);
+    text(objs, 5304, 714, 284, got + " / " + notes.length, 10, INK, { raw: true }).setOrigin(0.5);
   }
 
   function board() {
@@ -332,8 +439,19 @@ QUESTBOARD.open = function (scene) {
     put(objs, scene.add.image(400, 300, "qb_back").setScale(3), 5301);
     put(objs, scene.add.image(400, -2, "qb_sign").setOrigin(0.5, 0).setScale(3), 5302);
     text(objs, 5303, 400, 46, "QUEST BOARD", 18, UI.GOLD, { stroke: "#24130c", strokeThickness: 6 }).setOrigin(0.5);
-    cards = [];
-    notes.forEach(function (n, i) { cards.push(card(n, i)); });
+
+    var list = shown();
+    var at = list.findIndex(function (n) { return n.id === sel; });
+    if (at < 0) { at = 0; sel = list.length ? list[0].id : null; }
+    var pages = Math.max(1, Math.ceil(list.length / QUESTBOARD.ROWS)), pageNo = Math.floor(at / QUESTBOARD.ROWS);
+    tabs();
+    rows = list.slice(pageNo * QUESTBOARD.ROWS, (pageNo + 1) * QUESTBOARD.ROWS).map(row);
+    if (!list.length) {
+      var empty = QUESTBOARD.TABS.find(function (t) { return t[0] === tab; })[2];
+      text(objs, 5304, 336, 280, empty, 10, "#fff3d6", { stroke: "#1a0e08", strokeThickness: 5, align: "center", wordWrap: { width: 520 }, lineSpacing: 6 }).setOrigin(0.5);
+    }
+    pager(pageNo, pages, list);
+    rankNote();
 
     // the sword in the corner (give it a pull)
     var sword = put(objs, scene.add.image(-28, 2, "qb_sword").setOrigin(0).setScale(3), 5302);
@@ -345,15 +463,8 @@ QUESTBOARD.open = function (scene) {
       msg.setText("IT IS STUCK. NOBODY KNOWS WHO LEFT IT HERE.");
     });
 
-    // how many seals you have, and your rank
-    var got = notes.filter(function (n) { return n.state === "done"; }).length;
-    var rank = QUESTBOARD.RANKS.find(function (r) { return got >= r[0]; })[1];
-    text(objs, 5303, 30, 556, "RANK", 8, "#e8c98a");
-    text(objs, 5303, 30, 574, rank, 10, UI.GOLD);
-    notes.forEach(function (n, i) { put(objs, scene.add.image(206 + i * 28, 575, n.state === "done" ? "qb_wax_ok" : "qb_wax").setScale(2).setAlpha(n.state === "done" ? 1 : 0.28), 5303); });
-    text(objs, 5303, 204 + notes.length * 28, 575, got + "/" + notes.length, 10, "#ffffff", { raw: true }).setOrigin(0, 0.5);
-    msg = text(objs, 5304, 400, 547, hint(), 8, "#fff3d6", { stroke: "#1a0e08", strokeThickness: 4 }).setOrigin(0.5);
-    var shut = text(objs, 5306, 770, 562, "CLOSE  X", 9, UI.GOLD, { backgroundColor: "#4a2816", padding: { x: 9, y: 6 } }).setOrigin(1, 0);
+    msg = text(objs, 5304, 400, 552, hint(), 8, "#fff3d6", { stroke: "#1a0e08", strokeThickness: 4 }).setOrigin(0.5);
+    var shut = text(objs, 5306, 776, 22, "CLOSE  X", 9, UI.GOLD, { backgroundColor: "#4a2816", padding: { x: 9, y: 8 } }).setOrigin(1, 0);
     shut.setInteractive({ useHandCursor: true }).on("pointerdown", function () { if (!open && !busy) close(); });
     choose(sel, true);
   }
@@ -379,12 +490,13 @@ QUESTBOARD.open = function (scene) {
   }
 
   function show(again) {
+    var n = notes.find(function (m) { return m.id === sel; }), d = 5320;
+    if (!n) return;
     wipe(page);
-    var n = notes[sel], d = 5320;
     open = n;
     sure = null;
     btn = 0;
-    tapped = -1;
+    tapped = null;
     if (!again) SND.sfx("ok");
     var hidden = n.state === "locked" && n.kind === "job";
     put(page, scene.add.rectangle(W / 2, 300, W, 600, 0x000000, 0.55), d).setInteractive().on("pointerdown", function () { if (!busy) back(); });
@@ -512,31 +624,28 @@ QUESTBOARD.open = function (scene) {
   function onKey(k) {
     if (busy) return;
     var left = k === "LEFT" || k === "A", right = k === "RIGHT" || k === "D", up = k === "UP" || k === "W", down = k === "DOWN" || k === "S";
-    var ok = k === "ENTER" || k === "SPACE", out = k === "ESC" || k === "P" || k === "Q";
+    var ok = k === "ENTER" || k === "SPACE", out = k === "ESC" || k === "P";
     if (open) {
-      if (out) back();
+      if (out || k === "Q") back();
       else if (ok) press();
       else if ((left || right) && btns.length > 1) { btn = (btn + (right ? 1 : btns.length - 1)) % btns.length; SND.sfx("move"); light(); }
       return;
     }
     if (out) close();
     else if (ok) show();
-    else if (left) choose((sel + notes.length - 1) % notes.length);
-    else if (right) choose((sel + 1) % notes.length);
-    else if ((down && sel < 5) || (up && sel >= 5)) {       // to the nearest note of the other row
-      var best = -1;
-      cards.forEach(function (c, i) {
-        if ((i < 5) !== (sel < 5) && (best < 0 || Math.abs(c.x - cards[sel].x) < Math.abs(cards[best].x - cards[sel].x))) best = i;
-      });
-      choose(best);
+    else if (up) step(-1);
+    else if (down) step(1);
+    else if (left || right || k === "Q" || k === "E" || k === "TAB") {
+      var ids = QUESTBOARD.TABS.map(function (t) { return t[0]; });
+      turnTo(ids[(ids.indexOf(tab) + (left || k === "Q" ? ids.length - 1 : 1)) % ids.length]);
     }
   }
 
-  // start on the note that matters most: one to hand in, then a new one, then the story
-  var first = notes.findIndex(function (n) { return n.state === "ready"; });
-  if (first < 0) first = notes.findIndex(function (n) { return n.state === "open"; });
-  if (first < 0) first = notes.findIndex(function (n) { return n.now; });
-  sel = Math.max(0, first);
+  // open on the note that matters most: one to hand in, then a new one, then the story
+  var first = notes.find(function (n) { return n.state === "ready"; }) || notes.find(function (n) { return n.state === "open"; }) ||
+    notes.find(function (n) { return n.now && n.state !== "done"; }) ||
+    notes.find(function (n) { return n.state === "active" && followed(n); }) || notes.find(function (n) { return n.state === "active"; });
+  if (first) { tab = QUESTBOARD.tabOf(first); sel = first.id; }
   scene.questBoard = true;
   scene.events.once("shutdown", gone);
   LINEUP.pad(scene, true);

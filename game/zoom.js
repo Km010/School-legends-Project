@@ -116,7 +116,7 @@ function start() {
   // (gx, gy) = the spot of the screen to keep still (game pixels)
   function zoomTo(z2, gx, gy) {
     var s = current();
-    if (!s || s.shine || s.tea || (s.story && s.story.on)) return;               // a scene being acted out drives the camera
+    if (!s || s.shine || s.tea || s.questBoard || (s.story && s.story.on)) return;               // a scene being acted out, or the quest board, has the screen
     z2 = between(z2, minZoom(s), ZOOM.max);
     if ((ZOOM.z > 1.005 && z2 < 1) || (ZOOM.z < 0.995 && z2 > 1)) z2 = 1;     // stop at normal size on the way past
     if (Math.abs(z2 - 1) < 0.005) { if (ZOOM.scene) detach(); return; }

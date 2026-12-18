@@ -90,6 +90,25 @@ const SND = {
     s.stop(at + len + 0.02);
   },
 
+  // a hen: a short nasal "bok", or a long "bawk" that rises and falls
+  cluck: function (bus, at, long) {
+    var c = SND.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    var len = long ? 0.26 : 0.075;
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(long ? 430 : 520, at);
+    o.frequency.exponentialRampToValueAtTime(long ? 900 : 780, at + len * 0.35);
+    o.frequency.exponentialRampToValueAtTime(long ? 320 : 370, at + len);
+    f.type = "bandpass"; f.Q.value = 4;
+    f.frequency.setValueAtTime(950, at);
+    f.frequency.exponentialRampToValueAtTime(long ? 2000 : 1500, at + len * 0.4);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.9, at + 0.012);
+    g.gain.setValueAtTime(0.9, at + len * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(f); f.connect(g); g.connect(bus);
+    o.start(at); o.stop(at + len + 0.02);
+  },
+
   /* ---------------- sound effects ---------------- */
   sfx: function (name) {
     if (!SND.ctx || !SETTINGS.data.sfx || SND.ctx.state !== "running") return;
@@ -317,6 +336,11 @@ const SND = {
       tune: ["C5 C5 C5 E5 - G5 - .", "A5 - F5 - A5 - C6 -", "B5 - G5 - B5 D6 - .", "C6 - - - - - . ."] },
     defeat: { bpm: 80, drums: "none", once: true, chords: "Am F E Am",
       tune: ["E5 - - - C5 - - -", "C5 - - - A4 - - -", "B4 - - - G#4 - - -", "A4 - - - - - . ."] },
+    // the chicken dance of the iced tea cut-scene: our own tune. The hen answers each line (x = bok, X = BAWK)
+    chicken: { bpm: 140, drums: "dance", once: true, chords: "C C F G C C F C",
+      tune: ["G5 . G5 E5 C5 . . .", "A5 . G5 E5 G5 . . .", "F5 F5 A5 . C6 . . .", "D6 - B5 - G5 . . .",
+             "G5 . G5 E5 C6 . . .", "A5 . C6 A5 G5 . . .", "F5 A5 C6 A5 D6 . . .", "C6 - G5 - C6 . . ."],
+      cluck: [".....xxX", ".....x.X", ".....xxX", ".....xxX", ".....xxX", ".....x.X", ".....xxX", "....xxxX"] },
 
     // The default music for the title, school, campus and cafe: a laid-back after-school groove in
     // D minor / F major (the key of the school march). 32 bars in four parts:
@@ -453,8 +477,16 @@ const SND = {
     // bass on the beat, chord on the off-beat
     if (i % 2 === 0) SND.tone(s.bus, "triangle", SND.freq(chord[0]) * (i === 4 ? 1.5 : 1) * k, 0, at, half * 1.6, 0.42);
     else { SND.tone(s.bus, "square", SND.freq(chord[1]) * k, 0, at, half * 0.55, 0.05); SND.tone(s.bus, "square", SND.freq(chord[2]) * k, 0, at, half * 0.55, 0.05); }
+    var hen = s.def.cluck ? s.def.cluck[bar].charAt(i) : ".";
+    if (hen !== ".") SND.cluck(s.bus, at, hen === "X");
     var d = s.def.drums;
     if (d === "none") return;
+    if (d === "dance") {                            // a kick on every beat, a clap on the second and fourth
+      if (i % 2 === 0) SND.tone(s.bus, "sine", 150, 45, at, 0.12, 0.55);
+      if (i === 2 || i === 6) SND.noise(s.bus, at, 0.09, 0.2, "bandpass", 1500);
+      if (i % 2 === 1) SND.noise(s.bus, at, 0.05, 0.1, "highpass", 7000);
+      return;
+    }
     if (d === "soft") { if (i % 2 === 1) SND.noise(s.bus, at, 0.03, 0.08, "highpass", 6000); if (i === 0) SND.tone(s.bus, "sine", 120, 50, at, 0.1, 0.3); return; }
     if (i === 0 || i === 4 || (d === "rock" && i === 3)) SND.tone(s.bus, "sine", 140, 45, at, 0.12, 0.55);   // kick
     if (i === 2 || i === 6) SND.noise(s.bus, at, 0.1, 0.22, "bandpass", 1800);                              // snare

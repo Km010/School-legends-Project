@@ -7,6 +7,11 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.9.0
+- New quest board: three tabs (Story, Side jobs, Done) with counts and a mark on the tab that has something for you. Each note is a row showing what to do next; the one ready to hand in comes first. Keys: up/down choose, left/right (or Q/E) change tab. Rank and seals have their own note.
+- The iced tea cut-scene has a chicken dance tune (our own): it drops on the first gulp and plays to the end of the scene.
+- Continue from inside Momocha remembers which shop you came in by. In a co-op room the iced tea quest counts the players' friends, so four players can do it.
+
 ## 3.8.0
 - Momocha now has an inside: both Momocha shops open onto a cafe room, and drinks are bought at its counter.
 - New side quest "Four Iced Teas" from BIG BOSS: with four friends in your gang, make four glasses at the tea bar (ice, pour, stir, lemon), then the gang orders and drinks them together at the long table. Reward: 40 gold and a Lunch Box.

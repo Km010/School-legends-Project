@@ -13,11 +13,15 @@ const TEA = {
   STIR: 1500,                     // how far the spoon has to travel (screen pixels)
 
   active: function (reg) { var q = QUESTS.state(reg); return q.jobs.teas === "active" && !q.teas; },
-  count: function (scene) { return Math.min(TEA.CUPS, scene.gangIds().length); },
+  // your gang; in a co-op room nobody can be recruited, so it is the friends the players are playing
+  friends: function (reg) {
+    var n = typeof COOP !== "undefined" && COOP.on ? COOP.players.filter(function (p) { return p.hero; }).length : (reg.get("recruited") || []).length;
+    return Math.min(TEA.CUPS, n);
+  },
 
   // at the tea bar in Momocha
   begin: function (scene) {
-    var n = TEA.count(scene);
+    var n = TEA.friends(scene.registry);
     if (n < TEA.CUPS) {
       scene.openDialog(["THE TEA BAR: four glasses, four drinkers. Come with four friends in your gang.",
         LANG.tr("FRIENDS WITH YOU:") + " " + n + " / " + TEA.CUPS]);
@@ -492,7 +496,8 @@ const TEA = {
         cups.forEach(function (g, i) { scene.tweens.add({ targets: g, x: four[i].x - 4, y: mouth(four[i]) + 14, angle: -34, duration: 420, ease: "Sine.easeInOut" }); });
         SND.sfx("swing");
       } },
-      { wait: 560 }, gulp("tea_cup2"), { wait: 430 }, gulp("tea_cup1"), { wait: 430 }, gulp("tea_cup0"), { wait: 560 },
+      { wait: 560 }, { do: function () { SND.music("chicken"); } },           // the drop: it plays until the scene ends
+      gulp("tea_cup2"), { wait: 430 }, gulp("tea_cup1"), { wait: 430 }, gulp("tea_cup0"), { wait: 760 },
       // and down they go, as one
       { do: function () {
         four.forEach(function (a) { a.tilt = 0; });
@@ -502,7 +507,7 @@ const TEA = {
       { all: [{ flash: 0xffffff, ms: 220 }, { shake: 320 }, { do: function () { SND.sfx("crash"); title = word("FOUR ICED TEAS.", 130, 28, "#ffd866"); } }] },
       { wait: 1500 },
       // not another word: they leave by the door, in step
-      { do: function () { fade(title); SND.music("cafe"); } },
+      { do: function () { fade(title); } },
       { cam: four, z: 1, ms: 900 },
       { all: four.map(function (a, i) { return { move: a, to: [[cx - 250 - (3 - i) * 4, cy], [96 + i * 52, 340]], speed: 170 }; }) },
       { bars: false }, { wait: 450 }

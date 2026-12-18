@@ -1845,6 +1845,12 @@ window.TH_TEXT = {
   "Polish all four shoes at the bench": "ขัดรองเท้าให้ครบสี่ข้างที่โต๊ะ",
   "YOU ARE IN DUKE'S SHOE SHOP.": "คุณอยู่ในร้านรองเท้า Duke",
 
+  // the tabs of the quest board (quest-board.js)
+  "STORY": "เนื้อเรื่อง",
+  "SIDE JOBS": "งานเสริม",
+  "NOTHING HERE YET.": "ยังไม่มีอะไรตรงนี้",
+  "UP / DOWN: NOTE   LEFT / RIGHT: TAB   ENTER: READ   ESC: CLOSE": "ขึ้น / ลง: เลือกใบ   ซ้าย / ขวา: แท็บ   ENTER: อ่าน   ESC: ปิด",
+
   // Momocha inside and the Four Iced Teas quest (momocha.js, icedtea.js)
   "THE TEA BAR: four glasses, four drinkers. Come with four friends in your gang.": "โต๊ะชงชา: แก้วสี่ใบ คนดื่มสี่คน พาเพื่อนมาให้ครบสี่คนในแก๊ง",
   "FRIENDS WITH YOU:": "เพื่อนที่มาด้วย:",

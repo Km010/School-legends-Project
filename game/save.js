@@ -97,7 +97,9 @@ const SAVE = {
     reg.set("equip", Object.assign({}, d.equip));
     reg.set("quests", Object.assign({}, d.quests));
     var p = d.place;
-    reg.set("place", p && PLACE_SCENE[p.id] ? { id: p.id, floor: p.floor | 0, room: p.room | 0 } : DEFAULT_PLACE);
+    var place = p && PLACE_SCENE[p.id] ? { id: p.id, floor: p.floor | 0, room: p.room | 0 } : DEFAULT_PLACE;
+    if (place.id === "momocha") place.door = p.door === "momocha2" ? "momocha2" : "momocha";    // two shops, one room: which door you used
+    reg.set("place", place);
   },
 
   // pick = { leader, story }. A friend you play as starts in the gang (only that one).
