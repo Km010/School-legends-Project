@@ -1681,5 +1681,18 @@ window.TH_TEXT = {
   "Building 2, floor 2, room 224. Warm up first.": "อาคาร 2 ชั้น 2 ห้อง 224 วอร์มอัพก่อนล่ะ",
   "You out-lifted Kongpandin?! Respect. I will stay sitting. That is MY exercise.": "ยกชนะ Kongpandin ได้เนี่ยนะ?! นับถือ ลูกพี่ขอนั่งต่อ นี่แหละท่าออกกำลังของลูกพี่",
   "FIGHT TEACHER KONGPANDIN": "สู้กับครู KONGPANDIN",
-  "TEACHER KONGPANDIN (ENGLISH)": "ครู KONGPANDIN (อังกฤษ)"
+  "TEACHER KONGPANDIN (ENGLISH)": "ครู KONGPANDIN (อังกฤษ)",
+
+  // Kongpandin rework (battle-gym.js)
+  "SQUAT SLAM!": "สควอตสแลม!",
+  "Kongpandin leaps and lands in a deep squat. The whole floor shakes!": "Kongpandin กระโดดแล้วลงท่าสควอตลึก พื้นทั้งห้องสะเทือน!",
+  "SQUAT SLAM! {n} damage to everyone close to him.": "สควอตสแลม! ทุกคนที่อยู่ใกล้ครูโดน {n}",
+  "Nobody was close enough. He does five squats anyway.": "ไม่มีใครอยู่ใกล้พอ ครูเลยสควอตห้าทีเฉยๆ",
+  "PROTEIN SHAKE!": "โปรตีนเชค!",
+  "Kongpandin chugs a protein shake. +{n} HP. 'Gains!'": "Kongpandin ซดโปรตีนเชค ฟื้น {n} HP 'กล้ามขึ้น!'",
+  "{w} holds the dumbbell but it is heavy. {n} damage.": "{w} ยกดัมเบลไว้ได้แต่หนักมาก โดน {n}",
+  "{w} gets the barbell up, but it costs. {n} damage.": "{w} ยกบาร์เบลขึ้นได้ แต่เสียแรงมาก โดน {n}",
+  "SECOND SET!": "เซตที่สอง!",
+  "Kongpandin: 'Second set! Don't stop now!'": "Kongpandin: 'เซตที่สอง! อย่าเพิ่งหยุด!'",
+  "His lifts are heavier now, he makes a SECOND SET on somebody else, and he can SQUAT SLAM everyone close to him!": "ท่ายกหนักขึ้นแล้ว ครูให้เซตที่สองกับอีกคน และใช้ SQUAT SLAM ใส่ทุกคนที่อยู่ใกล้ได้!"
 };

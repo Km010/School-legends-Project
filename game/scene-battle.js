@@ -2249,7 +2249,7 @@ class BattleScene extends Phaser.Scene {
   secondAttack(lines, mult, safe) {
     var b = this.boss;
     var range = this.rule("extraRange", 6);
-    var pool = this.livingHeroes().filter(function (h) { return h !== safe && !(h.inLove > 0) && GRID.dist(b, h) <= range; });
+    var pool = this.livingHeroes().filter(function (h) { return [].concat(safe || []).indexOf(h) < 0 && !(h.inLove > 0) && GRID.dist(b, h) <= range; });
     if (!pool.length) return;
     var t = this.pickTarget(pool, this.diff.dogResist);
     var dmg = Math.round((6 + rnd(0, 2)) * mult);

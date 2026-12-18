@@ -207,17 +207,17 @@ window.GAME_DATA = {
   // Boss strength is chosen in SETTINGS. It does not change with the size of the gang.
   // gymHp = Kongpandin's health. guardMax = how many friends Manggon's Bodyguard covers at once (the nearest ones).
   // gym = Kongpandin's two exercises (battle-gym.js): reps and the size of the green zone (part of the bar) and the time the
-  // arrow needs for one way (ms) in WEIGHT TRAINING; what one press adds and what is lost every second in DEADLIFT.
+  // arrow needs for one way (ms) in WEIGHT TRAINING; what one press adds and what is lost every second in DEADLIFT; chip = the share of the damage a PERFECT lift still lets through; pow = his strength on top of "power"; shakes = how often he heals with a protein shake (heal = share of his health). BEAST MODE (half health) makes the exercises harder and adds the SECOND SET and the SQUAT SLAM.
   difficulty: {
-    easy:   { gymHp: 190, guardMax: 3, gym: { reps: 1, zone: 0.30, sweep: 1500, push: 0.10, drain: 0.10 },
+    easy:   { gymHp: 270, guardMax: 3, gym: { reps: 1, zone: 0.30, sweep: 1500, push: 0.10, drain: 0.10, chip: 0, pow: 1.2, shakes: 1, heal: 0.12 },
               bossHp: 180, petHp: 25, power: 1.1, extraAttacks: 0, petAtOnce: false, historyHp: 170, gangHp: 120, rivals: 1, rivalHp: 1.1, rivalHit: 0.75, loot: 30 },
-    normal: { gymHp: 280, guardMax: 2, gym: { reps: 2, zone: 0.24, sweep: 1250, push: 0.09, drain: 0.14 },
+    normal: { gymHp: 420, guardMax: 2, gym: { reps: 2, zone: 0.24, sweep: 1250, push: 0.09, drain: 0.14, chip: 0.15, pow: 1.25, shakes: 2, heal: 0.14 },
               bossHp: 300, petHp: 36, power: 1.6, extraAttacks: 1, petAtOnce: false, historyHp: 245, gangHp: 175, rivals: 2, rivalHp: 1.3, rivalHit: 0.8, loot: 40 },
-    hard:   { gymHp: 400, guardMax: 1, gym: { reps: 3, zone: 0.19, sweep: 1050, push: 0.075, drain: 0.17 },
+    hard:   { gymHp: 580, guardMax: 1, gym: { reps: 3, zone: 0.19, sweep: 1050, push: 0.075, drain: 0.17, chip: 0.3, pow: 1.25, shakes: 2, heal: 0.15 },
               bossHp: 430, petHp: 50, power: 2.1, extraAttacks: 2, petAtOnce: true,  historyHp: 370, gangHp: 260, rivals: 3, rivalHp: 1.7, rivalHit: 1.1, loot: 60 },
     // IMPOSSIBLE: HELL. The rules after the first line are only on this difficulty: a rule that a
     // difficulty does not have keeps the usual behaviour (see rule() in scene-battle.js).
-    impossible: { gymHp: 420, guardMax: 1, gym: { reps: 3, zone: 0.15, sweep: 900, push: 0.07, drain: 0.19 },
+    impossible: { gymHp: 660, guardMax: 1, gym: { reps: 3, zone: 0.15, sweep: 900, push: 0.07, drain: 0.19, chip: 0.4, pow: 1.2, shakes: 3, heal: 0.15 },
                   bossHp: 450, petHp: 60, power: 2.2, extraAttacks: 2, petAtOnce: true, historyHp: 390, gangHp: 280, rivals: 3, rivalHp: 1.7, rivalHit: 1.2, loot: 60, lastStand: true,
       hell: true,
       // the enemies

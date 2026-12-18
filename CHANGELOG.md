@@ -7,6 +7,10 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 1.4.0
+- Kongpandin is much stronger: about 40% more health, harder hits, and even a perfect lift lets a little damage through on NORMAL, HARD and IMPOSSIBLE (`chip`).
+- He drinks a PROTEIN SHAKE to heal when he is hurt (1-3 times a fight). At half health (BEAST MODE) the exercises get harder, he makes a SECOND SET on another friend, and he can SQUAT SLAM everyone within 2 squares.
+
 ## 1.3.1
 - Two missing Thai words in Kongpandin's fight.
 

@@ -45,7 +45,8 @@ BATTLE_STAGES.kongpandin = {
   seriousShout: "BEAST MODE!",
   serious: [
     "Kongpandin: 'Warm-up is over. Now we go HEAVY.'",
-    "He is going serious! The ENGLISH TEST hits the '!' squares next turn. Get out, or stop him!"
+    "He is going serious! The ENGLISH TEST hits the '!' squares next turn. Get out, or stop him!",
+    "His lifts are heavier now, he makes a SECOND SET on somebody else, and he can SQUAT SLAM everyone close to him!"
   ],
   examEmpty: "'PENS DOWN!'  ...Nobody is there. Kongpandin does ten push-ups instead.",
   examHit: function (n) { return "'PENS DOWN!'  Kongpandin slams the dictionary on the floor. " + n + " damage to everyone on a '!' square."; },
@@ -117,9 +118,11 @@ Object.assign(BattleScene.prototype, {
     var inReach = function (move) {
       if (move === "motorcycle") return steps ? pool.filter(function (h) { return !!self.rideSpot(b, h); }) : [];       // slime: no riding
       if (move === "deadlift") return pool.filter(function (h) { return reach.some(function (n) { return GRID.dist(n, h) <= 4; }); });
+      if (move === "slam") return b.phase2 ? pool.filter(function (h) { return reach.some(function (n) { return GRID.dist(n, h) <= 2; }); }) : [];
+      if (move === "shake") return (b.shakes || 0) < (self.diff.gym.shakes || 0) && b.hp < b.maxHp * 0.75 ? pool : [];       // only when hurt, a few times
       return pool;                                        // he can throw a dumbbell across the whole room
     };
-    var moves = [["weights", 4], ["deadlift", 3], ["motorcycle", 3], ["exam", b.phase2 ? 4 : 2]]
+    var moves = [["weights", 4], ["deadlift", 3], ["motorcycle", 3], ["exam", b.phase2 ? 4 : 2], ["slam", 3], ["shake", 3]]
       .filter(function (m) { return m[0] !== b.last && (m[0] === "exam" || inReach(m[0]).length); });
     var move = weighted(moves);
     if (b.force) { move = b.force; b.force = null; }      // used for testing
@@ -127,7 +130,12 @@ Object.assign(BattleScene.prototype, {
     b.last = move;
 
     var target = this.pickTarget(move === "exam" ? pool : inReach(move));
-    if (move === "motorcycle") return { move: move, target: target, node: reach[0] };       // he starts the ride from where he stands
+    if (move === "motorcycle" || move === "shake") return { move: move, target: target, node: reach[0] };       // he starts from where he stands
+    if (move === "slam") {                                                                    // the square with the most friends within 2
+      var hits = function (n) { return heroes.filter(function (h) { return GRID.dist(n, h) <= 2; }).length * 10 - n.d; };
+      var ground = reach.filter(function (n) { return GRID.dist(n, target) <= 2; });
+      return { move: move, target: target, node: ground.reduce(function (best, n) { return !best || hits(n) > hits(best) ? n : best; }, null) || reach[0] };
+    }
     var radius = this.rule("examRadius", D.battle.examRadius);
     var score = function (n) {
       if (move === "exam") return heroes.filter(function (h) { return GRID.dist(n, h) <= radius; }).length * 10 - n.d;
@@ -136,65 +144,61 @@ Object.assign(BattleScene.prototype, {
     };
     var spots = reach.filter(function (n) { return move !== "deadlift" || GRID.dist(n, target) <= 4; });
     var node = spots.reduce(function (best, n) { return !best || score(n) > score(best) ? n : best; }, null) || reach[0];
-    return { move: move, target: target, node: node };
+    var plan = { move: move, target: target, node: node };
+    if (b.phase2 && (move === "weights" || move === "deadlift")) {                            // BEAST MODE: a second set on somebody else
+      var others = pool.filter(function (h) { return h !== target; });
+      if (others.length) plan.target2 = this.pickTarget(others);
+    }
+    return plan;
   },
 
   // Returns true when the move is not over yet: then fin() ends his turn (see bossTurn).
-  // plan.safe = the friend who did the exercise perfectly: the "AND YOU!" hits leave them alone this turn.
+  // plan.safe = the friends who did their exercise perfectly: the "AND YOU!" hits leave them alone this turn.
   kongpandinAttack: function (plan, lines, mult, fin) {
-    var self = this, b = this.boss, bu = b.unit, t = plan.target, dmg;
+    var self = this, b = this.boss, bu = b.unit, t = plan.target, G = this.diff.gym, pow = G.pow || 1, dmg;
     VOICE.say("kongpandin", plan.move);
 
-    if (plan.move === "weights") {
-      dmg = Math.round((11 + rnd(0, 3)) * mult);
-      this.shout(b, "WEIGHT TRAINING!", "#ffd866");
-      this.fxProj(bu, t.unit, "dumbbell", 2.4, true);
-      this.time.delayedCall(this.dur(520), function () {
-        self.exercise("weights", t, function (v) {
-          var left = Math.round(dmg * (1 - v));
-          lines.push("WEIGHT TRAINING! Kongpandin throws a dumbbell to " + t.name + ". 'Slow and controlled!'");
-          if (left <= 0) {
-            plan.safe = t;
-            self.shout(t, "PERFECT FORM!", "#7be08a");
-            lines.push(t.name + " lifts it at exactly the right moment. No damage! Kongpandin: 'EXCELLENT!'");
-          } else {
-            lines.push(v > 0 ? t.name + " drops some of the reps. " + left + " damage." : "The dumbbell lands on " + t.name + "'s foot. " + left + " damage.");
-            self.hurt(t, left, lines);
-          }
-          fin();
-        });
+    if (plan.move === "weights" || plan.move === "deadlift") {
+      var base = plan.move === "weights" ? 11 : 13;
+      dmg = Math.round((base + rnd(0, 3)) * mult * pow);
+      var dmg2 = plan.target2 ? Math.round((base + rnd(0, 3)) * mult * pow) : 0;          // both rolled now: the same order on every screen
+      this.shout(b, plan.move === "weights" ? "WEIGHT TRAINING!" : "DEADLIFT!", plan.move === "weights" ? "#ffd866" : "#ff8a80");
+      this.lift(plan.move, t, dmg, plan, lines, false, function () {
+        if (plan.target2 && plan.target2.alive && b.hp > 0) self.lift(plan.move, plan.target2, dmg2, plan, lines, true, fin);
+        else fin();
       });
       return true;
     }
 
-    if (plan.move === "deadlift") {
-      dmg = Math.round((13 + rnd(0, 3)) * mult);
-      this.shout(b, "DEADLIFT!", "#ff8a80");
+    if (plan.move === "slam") {
+      dmg = Math.round((9 + rnd(0, 2)) * mult * pow);
+      this.shout(b, "SQUAT SLAM!", "#ff8a80");
       this.fxHop(bu);
-      this.cameras.main.shake(this.dur(220), 0.007);
-      this.time.delayedCall(this.dur(520), function () {
-        self.exercise("deadlift", t, function (v) {
-          var left = Math.round(dmg * (1 - v));
-          lines.push("DEADLIFT! Kongpandin drops a huge barbell in front of " + t.name + ". 'Up! UP! U-P!'");
-          if (left <= 0) {
-            plan.safe = t;
-            self.shout(t, "LIGHT WEIGHT!", "#7be08a");
-            lines.push(t.name + " lifts the whole thing. No damage! Kongpandin wipes away a tear.");
-          } else {
-            lines.push("It is too heavy for " + t.name + ". " + left + " damage.");
-            self.hurt(t, left, lines);
-          }
-          fin();
-        });
-      });
-      return true;
+      this.cameras.main.shake(this.dur(320), 0.011);
+      SND.sfx("crash");
+      lines.push("Kongpandin leaps and lands in a deep squat. The whole floor shakes!");
+      var caught = this.livingHeroes().filter(function (h) { return GRID.dist(b, h) <= 2; });
+      if (!caught.length) { lines.push("Nobody was close enough. He does five squats anyway."); return false; }
+      lines.push("SQUAT SLAM! " + dmg + " damage to everyone close to him.");
+      caught.forEach(function (h) { self.fxBoom(h.unit.x, h.unit.y - 24); self.hurt(h, dmg, lines); });
+      return false;
+    }
+
+    if (plan.move === "shake") {
+      var heal = Math.round(b.maxHp * (G.heal || 0.14));
+      b.shakes = (b.shakes || 0) + 1;
+      b.hp = Math.min(b.maxHp, b.hp + heal);
+      this.shout(b, "PROTEIN SHAKE!", "#7be08a");
+      this.fxHeal(bu, heal);
+      lines.push("Kongpandin chugs a protein shake. +" + heal + " HP. 'Gains!'");
+      return false;
     }
 
     if (plan.move === "motorcycle") {
       var from = { c: b.c, r: b.r };
       var path = GRID.path(this.rideSpot(b, t));
       var back = path.slice(0, -1).reverse().concat([from]);
-      dmg = Math.round((7 + rnd(0, 3) + Math.min(path.length, 3)) * mult);
+      dmg = Math.round((7 + rnd(0, 3) + Math.min(path.length, 3)) * mult * pow);
       var bike = this.add.image(bu.x, bu.y + 2, "moto").setOrigin(0.5, 1).setScale(3.2).setDepth(bu.img.depth + 0.5);
       bike.front = true;                                    // a big bike: it hides his legs (rideUnit)
       this.shout(b, "MOTORCYCLE!", "#ffd866");
@@ -224,6 +228,38 @@ Object.assign(BattleScene.prototype, {
     lines.push("ENGLISH TEST! It hits the '!' squares next turn. Walk out, make him talk, or daze him!");
     this.startExam();
     return false;
+  },
+
+  // One exercise on one friend (the first set or the second). A perfect one still costs G.chip of the damage on the hard levels.
+  lift: function (kind, t, dmg, plan, lines, second, done) {
+    var self = this, b = this.boss, G = this.diff.gym, w = kind === "weights";
+    if (second) {
+      this.shout(b, "SECOND SET!", "#ffd866");
+      lines.push("Kongpandin: 'Second set! Don't stop now!'");
+    }
+    if (w) this.fxProj(b.unit, t.unit, "dumbbell", 2.4, true);
+    else { this.fxHop(b.unit); this.cameras.main.shake(this.dur(220), 0.007); }
+    this.time.delayedCall(this.dur(520), function () {
+      self.exercise(kind, t, function (v) {
+        var left = Math.round(dmg * Math.max(1 - v, G.chip || 0));
+        lines.push(w ? "WEIGHT TRAINING! Kongpandin throws a dumbbell to " + t.name + ". 'Slow and controlled!'"
+                     : "DEADLIFT! Kongpandin drops a huge barbell in front of " + t.name + ". 'Up! UP! U-P!'");
+        if (v >= 1) { plan.safe = (plan.safe || []).concat([t]); self.shout(t, w ? "PERFECT FORM!" : "LIGHT WEIGHT!", "#7be08a"); }
+        if (left <= 0) {
+          lines.push(w ? t.name + " lifts it at exactly the right moment. No damage! Kongpandin: 'EXCELLENT!'"
+                       : t.name + " lifts the whole thing. No damage! Kongpandin wipes away a tear.");
+        } else if (v >= 1) {
+          lines.push(w ? t.name + " holds the dumbbell but it is heavy. " + left + " damage."
+                       : t.name + " gets the barbell up, but it costs. " + left + " damage.");
+          self.hurt(t, left, lines);
+        } else {
+          lines.push(w ? (v > 0 ? t.name + " drops some of the reps. " + left + " damage." : "The dumbbell lands on " + t.name + "'s foot. " + left + " damage.")
+                       : "It is too heavy for " + t.name + ". " + left + " damage.");
+          self.hurt(t, left, lines);
+        }
+        done();
+      });
+    });
   },
 
   /* ================= the two exercises ================= */
@@ -257,6 +293,7 @@ Object.assign(BattleScene.prototype, {
 
   playExercise: function (kind, h, cb) {
     var self = this, G = this.diff.gym, lift = kind === "deadlift";
+    if (this.boss.phase2) G = Object.assign({}, G, { zone: G.zone * 0.8, sweep: G.sweep * 0.82, push: G.push * 0.93, drain: G.drain * 1.2 });       // BEAST MODE: harder
     var objs = [], over = false, state = "ready", t0 = 0;
     var cx = W / 2, top = 100, floor = top + 208, bar = { x: cx - 210, y: top + 232, w: 420, h: 22 };
     var put = function (o, d) { o.setDepth(d || 411); objs.push(o); return o; };
