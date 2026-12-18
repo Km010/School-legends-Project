@@ -168,7 +168,7 @@
         light(x + w / 2, y + 60, 0xff8fc0, w * 1.2, 90, 0.06, 1.25);
       } else if (b.kind === "blue") {
         for (var k = 0; k < Math.max(0, Math.round(GFX.p.water / 3)); k++) glint(s, st, keep, { x: x + 40, y: y + 40, w: w - 80, h: h * 0.4 }, 1.6, 0.8);
-      } else if (!b.toilet) {
+      } else if (!b.toilet && b.id !== "hall") {                        // the hall has its own front, not the window grid
         windows(s, keep, light, b, x, y, w, h, dx, dy, pick);
       }
     });

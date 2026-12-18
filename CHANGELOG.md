@@ -7,6 +7,9 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.10.0
+- Campus: the Auditorium has its real front, drawn from a photo: the dark-red gable and porch, the upstairs arches, the two white staircases and the flower beds, with the same red roof behind.
+
 ## 3.9.2
 - The iced tea cut-scene plays a clip of "Shut Up Chicken" (El Capon). It starts as the glasses land, and the beat comes in on the first gulp.
 

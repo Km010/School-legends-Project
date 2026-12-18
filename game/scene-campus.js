@@ -235,6 +235,7 @@ const CAMPUS = {
       else if (b.kind === "blue") CAMPUS.drawDome(g, x, y, w, h);
       else if (b.shop) CAMPUS.drawMomocha(g, x, y, w, h, CAMPUS.doorSide(b));
       else if (b.toilet) CAMPUS.drawToilet(g, x, y, w, h);
+      else if (b.id === "hall") CAMPUS.drawHall(g, x, y, w, h);
       else CAMPUS.drawBlock(g, b, x, y, w, h);
       CAMPUS.drawDoor(g, T, b);
 
@@ -326,6 +327,136 @@ const CAMPUS = {
     }
     g.lineStyle(4, c[2], 1); g.strokeRect(x, y, w, h);
     if (b.home) { g.lineStyle(8, 0xffd866, 1); g.strokeRect(x - 6, y - 6, w + 12, h + 12); }
+  },
+
+  // The Auditorium, painted from a photo of its front: a wide dark-red gable with a small porch gable,
+  // an arcade upstairs, two white staircases and flower beds. The roof behind it is seen from above.
+  // The numbers in r() and col() are places on that photo (105..990 across, the ground is at 540).
+  drawHall: function (g, x, y, w, h) {
+    var k = w / 885, base = y + h;
+    var X = function (px) { return Math.round(x + (px - 105) * k); };
+    var Y = function (py) { return Math.round(base - (540 - py) * k); };
+    var r = function (color, x1, y1, x2, y2) { g.fillStyle(color, 1); g.fillRect(X(x1), Y(y1), X(x2) - X(x1), Y(y2) - Y(y1)); };
+    // a slope, drawn in small upright steps: top(px) and bottom(px) give its two edges
+    var col = function (x1, x2, top, bottom, color) {
+      for (var px = x1; px < x2; px += 8) {
+        var mid = Math.min(px + 4, x2), t = top(mid), b = bottom(mid);
+        if (b > t) r(color, px, t, Math.min(px + 8, x2), b);
+      }
+    };
+    var RED = 0x9e2b40, LIT = 0xc24b5c, DARK = 0x74202f, CREAM = 0xe4dfd0, WHITE = 0xf4f0e6, GLASS = 0x414a55, SHADE = 0x2c2e36;
+    var i, j;
+
+    g.fillStyle(0x000000, 0.2); g.fillRect(x + 16, y + 16, w, h);
+
+    // ---- the roof from above: the ridge runs back from the peak, the sun is on the left ----
+    var roofEnd = Y(200);
+    g.fillStyle(0x93293d, 1); g.fillRect(x, y, w / 2, roofEnd - y);
+    g.fillStyle(0x7d2234, 1); g.fillRect(x + w / 2, y, w / 2, roofEnd - y);
+    g.fillStyle(0x5f1826, 0.55);
+    for (j = y + 30; j < roofEnd; j += 30) g.fillRect(x, j, w, 4);
+    g.fillStyle(LIT, 1); g.fillRect(x + w / 2 - 7, y, 14, roofEnd - y);
+    g.fillStyle(DARK, 1); g.fillRect(x + w / 2 + 3, y, 4, roofEnd - y);
+    g.fillStyle(DARK, 1); g.fillRect(x, y, w, 10); g.fillRect(x, y, 8, roofEnd - y); g.fillRect(x + w - 8, y, 8, roofEnd - y);
+
+    // ---- the walls ----
+    var outer = function (px) { return 44 + Math.abs(px - 545) * 0.314; };                  // top edge of the big gable
+    var inner = function (px) { return outer(px) + 56 - Math.abs(px - 545) * 0.04; };       // and its underside
+    r(CREAM, 105, 215, 990, 540);
+    col(105, 990, inner, function () { return 275; }, GLASS);
+    col(396, 692, inner, function () { return 275; }, CREAM);
+    for (i = 204; i < 396; i += 22) col(i, i + 4, inner, function () { return 275; }, 0x59636f);       // window bars
+    for (i = 706; i < 892; i += 22) col(i, i + 4, inner, function () { return 275; }, 0x59636f);
+    [105, 186, 322, 752, 892, 972].forEach(function (px) { col(px, px + 16, inner, function () { return 275; }, RED); });
+
+    // ---- the big gable, with its raised point and upturned ends ----
+    col(105, 990, outer, inner, RED);
+    col(105, 990, outer, function (px) { return outer(px) + 9; }, LIT);
+    col(105, 990, inner, function (px) { return inner(px) + 7; }, DARK);
+    r(RED, 105, 182, 205, 216); r(RED, 890, 182, 990, 216);                                  // the eaves turn level
+    r(LIT, 105, 182, 205, 190); r(LIT, 890, 182, 990, 190);
+    r(RED, 98, 168, 118, 190); r(LIT, 92, 158, 106, 176);                                    // tips, left and right
+    r(RED, 977, 168, 997, 190); r(LIT, 989, 158, 1003, 176);
+    r(RED, 527, 30, 563, 52); r(LIT, 537, 14, 553, 34);                                      // the point on top
+    r(DARK, 538, 100, 552, 132);                                                             // the drop under the peak
+
+    // ---- upstairs: a red beam, then round-topped arches ----
+    r(RED, 105, 272, 990, 300); r(LIT, 105, 272, 990, 280);
+    r(RED, 105, 296, 475, 395); r(RED, 618, 296, 990, 395);
+    var arch = function (x1, x2) {
+      var mid = (x1 + x2) / 2, half = (x2 - x1) / 2;
+      var top = function (px) { var u = Math.min(1, Math.abs(px - mid) / half); return 304 + (1 - Math.sqrt(1 - u * u)) * half; };
+      col(x1, x2, top, function () { return 395; }, SHADE);
+      col(x1 + 8, x2 - 8, function (px) { return top(px) + 18; }, function () { return 395; }, 0x3f434d);
+    };
+    [[112, 180, 252, 325, 395, 468], [622, 690, 760, 832, 905, 978]].forEach(function (posts) {
+      for (i = 0; i + 1 < posts.length; i++) arch(posts[i] + 14, posts[i + 1] - 8);
+      posts.forEach(function (px) { r(RED, px - 6, 300, px + 12, 420); r(LIT, px - 6, 300, px, 395); r(LIT, px - 9, 334, px + 15, 344); });
+    });
+
+    // ---- the porch in the middle: cream wall, two doors, the small gable ----
+    r(CREAM, 475, 300, 618, 395);
+    r(DARK, 484, 318, 512, 395); r(DARK, 581, 318, 609, 395);
+    r(0xcfc7b2, 512, 312, 581, 395);
+    var pOut = function (px) { return 176 + Math.abs(px - 545) * 0.82; };
+    var pIn = function (px) { return pOut(px) + 30; };
+    col(455, 636, pIn, function () { return 285; }, SHADE);
+    col(430, 661, pOut, function (px) { return Math.min(pIn(px), 278); }, RED);
+    col(430, 661, pOut, function (px) { return Math.min(pOut(px) + 8, 278); }, LIT);
+    r(RED, 534, 160, 556, 182);
+    r(0xc9a94e, 470, 276, 621, 312); r(0x3b4148, 475, 281, 616, 307);                         // the board (left blank)
+    r(RED, 462, 270, 480, 420); r(RED, 612, 270, 630, 420);
+
+    // ---- the balcony rail and its floor ----
+    r(WHITE, 105, 362, 990, 372);
+    r(WHITE, 105, 372, 990, 396);
+    for (i = 112; i < 984; i += 14) r(RED, i, 372, i + 6, 392);
+    r(WHITE, 105, 394, 990, 420); r(0xb9b3a4, 105, 416, 990, 422);
+
+    // ---- downstairs: shade, red columns and the glass doors ----
+    r(0x453740, 105, 422, 990, 540);
+    [112, 180, 325, 760, 905, 972].forEach(function (px) { r(RED, px - 6, 422, px + 12, 540); });
+    for (i = 215; i < 960; i += 46) if (i < 420 || i > 640) r(0x5b6470, i, 440, i + 28, 482);
+    r(0x1d232b, 490, 434, 600, 540);
+    [490, 526, 562, 596].forEach(function (px) { r(0x93a3ae, px, 434, px + 4, 540); });
+    r(0x93a3ae, 490, 434, 600, 440);
+
+    // ---- the two staircases, from the balcony down and out to each side ----
+    var stair = function (from, dir) {
+      for (var n = 0; n < 12; n++) {
+        var sx = from + dir * n * 19, sy = 374 + n * 12;
+        var x1 = Math.min(sx, sx + dir * 27), x2 = Math.max(sx, sx + dir * 27);
+        r(DARK, x1, sy + 30, x2, Math.min(sy + 56, 540));
+        r(RED, x1, sy + 22, x2, Math.min(sy + 34, 540));
+        r(WHITE, x1, sy, x2, sy + 22);
+        r(0xc9c2b2, x1, sy + 17, x2, sy + 22);
+      }
+    };
+    stair(470, -1);
+    stair(620, 1);
+
+    // ---- the flower beds: a low red wall, shrubs, bougainvillea and small palms ----
+    var bush = function (px, py, size, color) { g.fillStyle(color, 1); g.fillCircle(X(px), Y(py), Math.round(size * k)); };
+    r(RED, 105, 516, 462, 540); r(RED, 628, 516, 990, 540);
+    r(LIT, 105, 516, 462, 522); r(LIT, 628, 516, 990, 522);
+    for (i = 128; i < 980; i += 38) {
+      if (i > 445 && i < 645) continue;
+      bush(i, 510, 22, 0x3f7f45); bush(i + 6, 502, 14, 0x5da257);
+    }
+    [[456, 452], [622, 440]].forEach(function (p) {                                           // hanging flowers
+      bush(p[0], p[1], 34, 0x3f7a45); bush(p[0] - 8, p[1] + 38, 26, 0x4f9150); bush(p[0] + 6, p[1] + 66, 20, 0x3f7a45);
+      [[-20, -8], [8, -20], [22, 6], [-6, 16], [-16, 40], [6, 52], [-4, -30], [16, 30]].forEach(function (d, n) {
+        r(n % 3 ? 0xd35fa6 : 0x9d63c4, p[0] + d[0], p[1] + d[1], p[0] + d[0] + 12, p[1] + d[1] + 12);
+      });
+    });
+    [[150, 430], [308, 448], [936, 436]].forEach(function (p) {                               // palms
+      r(0x8a7a60, p[0] - 4, p[1], p[0] + 6, 540);
+      [[-44, 10], [-30, -22], [0, -34], [30, -22], [44, 10]].forEach(function (d) {
+        g.fillStyle(0x4c9a4e, 1);
+        g.fillTriangle(X(p[0]), Y(p[1] - 8), X(p[0] + d[0]), Y(p[1] + d[1]), X(p[0] + d[0] * 0.5), Y(p[1] + d[1] * 0.5 + 16));
+      });
+      bush(p[0], p[1] - 4, 10, 0x74c96c);
+    });
   },
 
   drawDome: function (g, x, y, w, h) {
@@ -793,7 +924,7 @@ const CAMPUS = {
     if (side === "R") { g.fillRect(x + w, dy - 30, dx - x - w + 20, 60); door = [x + w - 18, dy - 36, 22, 72]; }
     if (side === "T") { g.fillRect(dx - 30, dy - 20, 60, y - dy + 20); door = [dx - 34, y - 4, 68, 26]; }
     if (side === "B") { g.fillRect(dx - 30, y + h, 60, dy - y - h + 20); door = [dx - 30, y + h - 56, 60, 58]; }
-    if (b.shop || b.toilet) return;                      // the toilet paints its own doors
+    if (b.shop || b.toilet || b.id === "hall") return;   // these paint their own doors
     g.fillStyle(0x5a3a1e, 1); g.fillRect(door[0], door[1], door[2], door[3]);
     g.fillStyle(0x8a5a30, 1); g.fillRect(door[0] + 4, door[1] + 4, door[2] - 8, door[3] - 8);
     g.fillStyle(0xffd866, 1); g.fillRect(door[0] + door[2] - 10, door[1] + door[3] / 2 - 4, 5, 8);
