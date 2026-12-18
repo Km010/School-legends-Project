@@ -7,6 +7,10 @@ Version = `MAJOR.FIX.LITTLE` (e.g. 1.2.3)
 
 To change it: `python3 tools/bump-version.py 1.0.1` (edits `game/version.js` and every `?v=` in `game/index.html`), then add a line here.
 
+## 3.7.0
+- Duke's Shoe Shop now has an inside: walk in from the campus.
+- New side quest "Shoe Shine" from BIG BOSS: polish four shoes at the bench by moving the mouse (or a finger, or the arrow keys) left and right. Reward: 30 gold and a Fruit Candy.
+
 ## 3.6.2
 - Co-op: a friend returning to their spot can no longer trap you there. Recorded voices also play for friends fighting on the teacher's side.
 

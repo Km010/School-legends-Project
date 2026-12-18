@@ -672,8 +672,7 @@ window.GAME_DATA = {
       { id: "pool",    name: "Swimming Pool",     short: "POOL",    kind: "cyan",   x: 26,  y: 331, w: 163, h: 230, door: [108, 322], round: true },
       { id: "store",   name: "Store Room",        short: "",        kind: "orange", x: 200, y: 331, w: 42,  h: 39,  door: [221, 322] },
       { id: "pr",      name: "Public Relations",  short: "PR",      kind: "green",  x: 201, y: 378, w: 42,  h: 115, door: [254, 436] },
-      { id: "shoeshop", name: "Duke's Shoe Shop",  short: "SHOP", kind: "cyan",   x: 201, y: 515, w: 42,  h: 48,  door: [254, 540], npc: "duke",
-        note: "DUKE'S SHOE SHOP - Custom shoes. Weed shoes, rotten shoes, no refunds. (placeholder - a shop can go inside later)" },
+      { id: "shoeshop", name: "Duke's Shoe Shop",  short: "SHOP", kind: "cyan",   x: 201, y: 515, w: 42,  h: 48,  door: [254, 540], npc: "duke", shoes: true },
       { id: "nurse",   name: "Nurse's Room",      short: "NURSE",   kind: "pink",   x: 316, y: 376, w: 64,  h: 114, door: [306, 432] },
       { id: "security", name: "Security",         short: "GUARD",   kind: "pink",   x: 318, y: 502, w: 62,  h: 60,  door: [306, 532] },
       { id: "smalldome", name: "Small Dome",      short: "DOME",    kind: "blue",   x: 683, y: 366, w: 64,  h: 197, door: [715, 357] },
@@ -819,7 +818,12 @@ window.GAME_DATA = {
       reward: { gold: 25, items: { yadom: 1 } },
       ask: ["Sugus: The toilet needs to be eco-friendly. There is a plant in a pot by the outside toilets. Take it.", "Sugus: Get soil from the garden behind Phanurangsi, and plant it inside."],
       wait: "Sugus: The toilet is still not green. Plant, soil, toilet.",
-      done: ["Sugus: A plant in a toilet. Very eco. I am proud.", "Reward: 25 gold and a Ya Dom."] }
+      done: ["Sugus: A plant in a toilet. Very eco. I am proud.", "Reward: 25 gold and a Ya Dom."] },
+    { id: "polish", name: "Shoe Shine", goal: "Polish four shoes at Duke's Shoe Shop", ready: "Tell BIG BOSS the shoes are shining",
+      reward: { gold: 30, items: { candy: 1 } },
+      ask: ["Sugus: Duke's Shoe Shop has four dusty shoes. A shop on my turf must shine.", "Sugus: Go inside, find the bench, and polish all four."],
+      wait: "Sugus: I see no shine. Four shoes. The bench in the shoe shop.",
+      done: ["Sugus: I can see my face in that shoe. A very handsome face.", "Reward: 30 gold and a Fruit Candy."] }
   ],
 
   // ---- Momocha, the bubble tea cafe (Peach's favourite place). Edit the menu here. ----

@@ -23,7 +23,9 @@ const QUESTBOARD = {
     homework: { head: "HELP WANTED!", pic: ["a_quest"], where: "(Phanurangsi, ground floor)",
                 steps: [["Read the Phanurangsi notice board", "read"]] },
     eco:      { head: "HELP WANTED!", pic: ["gd_potplant"], where: "(toilets and school garden)",
-                steps: [["Pick up the plant by the toilets", "sapling"], ["Dig soil in the school garden", "soil"], ["Plant it in the toilet", "planted"]] }
+                steps: [["Pick up the plant by the toilets", "sapling"], ["Dig soil in the school garden", "soil"], ["Plant it in the toilet", "planted"]] },
+    polish:   { head: "HELP WANTED!", pic: ["shop_shoe0"], where: "(Duke's Shoe Shop)",
+                steps: [["Polish all four shoes at the bench", "shined"]] }
   },
   RANKS: [[10, "SCHOOL LEGEND"], [6, "HERO"], [3, "HELPER"], [0, "ROOKIE"]]
 };
@@ -73,6 +75,7 @@ QUESTBOARD.mark = function (reg) {
 /* ---------------- painted pictures (one painted pixel = 3 screen pixels) ---------------- */
 QUESTBOARD.paint = function (scene) {
   var tx = scene.textures;
+  SHOP.boardPicture(scene);
   var pp = GARDEN.props.potplant;
   GARDEN.paint(scene, "gd_potplant", pp[0], pp[1], pp[2]);
   function make(key, w, h, draw) {
@@ -266,7 +269,8 @@ QUESTBOARD.open = function (scene) {
   /* ---- the board ---- */
   function card(n, i) {
     var top = i < 5, w = top ? 129 : 123, h = top ? 192 : 186;
-    var x = top ? 110 + i * 145 : 78 + (i - 5) * 129, y = top ? [92, 84, 95, 86, 93][i] : [306, 313, 304, 311, 305, 312][i - 5];
+    var step = Math.min(129, 645 / Math.max(1, notes.length - 6));     // 6 fit side by side, more close up
+    var x = top ? 110 + i * 145 : 78 + (i - 5) * step, y = top ? [92, 84, 95, 86, 93][i] : [306, 313, 304, 311, 305, 312][(i - 5) % 6];
     var d = 5303, left = x - w / 2, from = objs.length;
     var locked = n.state === "locked", paper = top ? "qb_note_a" : "qb_note_b";
     var c = { n: n, x: x, up: false };

@@ -154,7 +154,7 @@
         keep(sg, x, y, w + SHADOW.dx, h + SHADOW.dy);
       }
 
-      if (b.home || b.lab || b.history || b.shop || b.toilet) {         // a warm welcome at the doors you can use
+      if (b.home || b.lab || b.history || b.shop || b.toilet || b.shoes) {         // a warm welcome at the doors you can use
         var tint = b.shop ? 0xff9fd0 : (b.toilet ? 0x9fc8ff : 0xffc870);
         pulse(light(dx, dy, tint, 150, 90, 0.08, 1.3), 0.08, 0.02, 2.2);
       }
